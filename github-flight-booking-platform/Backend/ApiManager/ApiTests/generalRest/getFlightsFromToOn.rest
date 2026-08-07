@@ -1,0 +1,2 @@
+#GET , get flights that are requested by the parameters 
+GET http://localhost:3000/getFlightsFromToOn/?source=HAM&destination=YEI&date_time=2024-08-13

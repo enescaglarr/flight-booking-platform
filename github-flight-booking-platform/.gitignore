@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+.env
+*.log
+
+# Firebase service account - never commit real credentials
+serviceAccount.json
+
+# Build output
+frontend/build/

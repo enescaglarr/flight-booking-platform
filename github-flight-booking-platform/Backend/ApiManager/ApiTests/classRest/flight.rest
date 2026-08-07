@@ -1,0 +1,61 @@
+
+GET http://localhost:3000/flight
+
+###
+
+//GET AN EXACT FLIGHT // insert flightNumber id in url
+GET http://localhost:3000/flight/TEST
+
+###
+
+// Post first group information about flight
+POST http://localhost:3000/flight/first/
+Content-Type: application/json
+
+{
+    "destination": "MAO",
+    "source": "OMS",
+    "date_time": "2024-12-30T04:30:00.743Z",
+    "vehicleType" : 3
+}
+
+###
+
+// Post second group (all) information about flight (Manual Selection)
+POST http://localhost:3000/flight/second/
+Content-Type: application/json
+
+{
+  "pilots": ["P-10322", "P-11431", "P-11782", "P-11890"],
+  "crew": ["C-10300", "C-10001", "C-10063", "C-10093", "C-10104", "C-10137"],
+  "shared_flight_company_id": null,
+  "shared_flight_company_name": null,
+  "flight_number": "SU5271",
+  "distance": "10280.78",
+  "duration": "11.71",
+  "source": "KYA",
+  "destination": "BSB",
+  "date": "2024-09-14T08:11:11.000Z",
+  "vehicleType": 1, 
+  "planeID": "SK1497"
+}
+###
+
+// Post second group (all) information about flight (Automatic Selection)
+POST http://localhost:3000/flight/second/
+Content-Type: application/json
+
+{
+  "pilots": [],
+  "crew": [],
+  "shared_flight_company_id": null,
+  "shared_flight_company_name": null,
+  "flight_number": "SU1552",
+  "distance": 5806.25,
+  "duration": 8.31,
+  "source": "YOW",
+  "destination": "DUS",
+  "date": "2025-05-06T08:11:11.000Z",
+  "vehicleType": 2,
+  "planeID": "SK5418"
+}

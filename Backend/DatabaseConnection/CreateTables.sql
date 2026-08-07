@@ -1,0 +1,129 @@
+CREATE DATABASE CS308_MAIN_SQL_DATABASE;
+USE CS308_MAIN_SQL_DATABASE;
+
+CREATE TABLE Personels(
+    personel_id     VARCHAR(7)  NOT NULL,
+    name            VARCHAR(20) NOT NULL,
+    age             INT         NOT NULL,
+    gender          VARCHAR(1)  NOT NULL,
+    nationality     VARCHAR(20) NOT NULL,
+    veh_rest        INT         NOT NULL,
+    email           VARCHAR(75) NOT NULL,
+    firebase_id     VARCHAR(255) DEFAULT NULL,
+    PRIMARY KEY (personel_id)
+);
+
+CREATE TABLE Pilots(
+    personel_id     VARCHAR(7)  NOT NULL,
+    sen_level       VARCHAR(1)  NOT NULL,
+    max_range       INT         NOT NULL,
+    FOREIGN KEY (personel_id) REFERENCES Personels(personel_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (personel_id)
+);
+
+CREATE TABLE CabinCrew(
+    personel_id     VARCHAR(7)  NOT NULL,
+    att_type        VARCHAR(1)  NOT NULL,
+    FOREIGN KEY (personel_id) REFERENCES Personels(personel_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (personel_id)
+);
+
+CREATE TABLE KnownLanguages(
+    personel_id     VARCHAR(7)  NOT NULL,
+    language        VARCHAR(20)  NOT NULL,
+    FOREIGN KEY (personel_id) REFERENCES Personels(personel_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (personel_id, language)
+);
+
+CREATE TABLE Locations(
+    country_name VARCHAR(20) NOT NULL,
+    city_name    VARCHAR(20) NOT NULL,
+    airport_name VARCHAR(50) NOT NULL,
+    airport_code VARCHAR(3)  NOT NULL,
+    latitude     DOUBLE NOT NULL,
+    longitude    DOUBLE NOT NULL,
+    PRIMARY KEY (airport_code)
+);
+
+CREATE TABLE Planes(
+    plane_id    VARCHAR(7) NOT NULL,
+    type        VARCHAR(20) NOT NULL, 
+    level       INT NOT NULL,
+    passengerCapacity INT NOT NULL,
+    crewCapacity INT NOT NULL,
+    seatCapacity INT NOT NULL,
+    PRIMARY KEY (plane_id)
+);
+
+CREATE TABLE Flights(
+    flight_id             VARCHAR(6) NOT NULL,
+    destination           VARCHAR(3) NOT NULL,
+    source                VARCHAR(3) NOT NULL,
+    duration              DOUBLE     NOT NULL,
+    distance              DOUBLE     NOT NULL,
+    date_time             TIMESTAMP NOT NULL,
+    plane_id              VARCHAR(7) NOT NULL,
+    shared_flight_company VARCHAR(2), #null or company_code
+    shared_flight_company_name VARCHAR(50), #null or company name
+    FOREIGN KEY (destination) REFERENCES Locations(airport_code) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (source) REFERENCES Locations(airport_code) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (plane_id) REFERENCES Planes(plane_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (flight_id)
+);
+
+CREATE TABLE Menus(
+    menu_id         INT NOT NULL AUTO_INCREMENT,
+    menu_name       VARCHAR(150) NOT NULL,
+    is_vegan        BOOLEAN NOT NULL,
+    is_halal        BOOLEAN NOT NULL,
+    price           INT NOT NULL,
+    PRIMARY KEY (menu_id)
+);
+
+CREATE TABLE ChefsMenus(
+    chef_id VARCHAR(7) NOT NULL,
+    menu_id INT NOT NULL,
+    FOREIGN KEY (chef_id) REFERENCES Personels(personel_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (menu_id) REFERENCES Menus(menu_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (chef_id,menu_id)
+);
+
+CREATE TABLE Passengers(
+    passenger_id    VARCHAR(8)  NOT NULL,
+    name            VARCHAR(20) NOT NULL,
+    age             INT         NOT NULL,
+    gender          VARCHAR(1)  NOT NULL,
+    nationality     VARCHAR(20) NOT NULL,
+    parentID1       VARCHAR (8),
+    parentID2       VARCHAR(8),
+    email           VARCHAR(100) NOT NULL,
+    budget          INT NOT NULL,
+    firebase_id     VARCHAR(255) DEFAULT NULL,
+    FOREIGN KEY (parentID1) REFERENCES Passengers (passenger_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (parentID2) REFERENCES Passengers (passenger_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (passenger_id)
+);
+
+CREATE TABLE Seats(
+    flight_id    VARCHAR(6) NOT NULL,
+    passenger_id VARCHAR(8) NOT NULL,
+    seat_number  VARCHAR(3) NOT NULL,
+    parentPassenger VARCHAR(8),
+    isChildSittingWithParent BOOLEAN NOT NULL,
+    FOREIGN KEY (flight_id) REFERENCES Flights(flight_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (passenger_id) REFERENCES Passengers(passenger_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (parentPassenger) REFERENCES Passengers(passenger_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (flight_id, passenger_id)
+);
+
+CREATE TABLE FlightCrew(
+    flight_id   VARCHAR(6) NOT NULL,
+    personel_id    VARCHAR(7) NOT NULL,
+    FOREIGN KEY (personel_id) REFERENCES Personels(personel_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (flight_id) REFERENCES Flights(flight_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (flight_id, personel_id)
+);
+
+CREATE TABLE Admins (
+    firebase_id VARCHAR(255) NOT NULL PRIMARY KEY
+);

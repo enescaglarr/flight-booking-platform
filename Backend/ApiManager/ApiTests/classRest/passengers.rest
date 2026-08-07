@@ -1,0 +1,34 @@
+// GET all passengers
+GET http://localhost:3000/passengers
+
+###
+
+//GET an exact passenger // insert passenger_id id in url
+GET http://localhost:3000/passengers/PASS1TES
+
+
+
+
+###
+
+// UPDATE a passenger // insert passenger_id in url
+PATCH http://localhost:3000/passengers/12345
+Content-Type: application/json
+
+{
+    "name": "UpdatedName",
+    "age": 310,
+    "gender": "T",
+    "nationality": "UpdatedNationality",
+    "email": "updated_email@example.com",
+    "parent1": "d1",
+    "parent2": "12345",
+    "budget": 308123
+}
+
+###
+
+// DELETE a passenger // insert passenger_id in url
+
+
+DELETE http://localhost:3000/passengers/12345

@@ -1,0 +1,15 @@
+###
+// Create a passenger object
+// Sign Up
+
+POST http://localhost:3000/signUp/
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjNjOTNjMWEyNGNhZjgyN2I4ZGRlOWY4MmQyMzE1MzY1MDg4YWU2MTIiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3NlY3VyZXRva2VuLmdvb2dsZS5jb20vY3MzMDgtZWY0NmIiLCJhdWQiOiJjczMwOC1lZjQ2YiIsImF1dGhfdGltZSI6MTcxNjQ1MTExOCwidXNlcl9pZCI6ImZvQ1JmbnNCNGZmZEljcnFNRTVyR0Zyd0U3ejEiLCJzdWIiOiJmb0NSZm5zQjRmZmRJY3JxTUU1ckdGcndFN3oxIiwiaWF0IjoxNzE2NDUxMTE4LCJleHAiOjE3MTY0NTQ3MTgsImVtYWlsIjoiZ29rdHVnQGdtYWlsLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjpmYWxzZSwiZmlyZWJhc2UiOnsiaWRlbnRpdGllcyI6eyJlbWFpbCI6WyJnb2t0dWdAZ21haWwuY29tIl19LCJzaWduX2luX3Byb3ZpZGVyIjoicGFzc3dvcmQifX0.KLZwHkKIHj-S8YqdhO0L0KHfjLpj2f4z7D3BQY-97kMahn9u7wqfHLQqf-juQkTJsCr9s9-Pxg-SLd7i-i8-ORC0VUir3KffyyCxURElbdgidkASTydgrIuaHCSXnX1myHqHgy0uK0pggMeCGWXlcX5GZo1lzD_nPSFFDr47F6nvPfqO8Ylj2m1-zz8sxRNCDirTWqeyz4cxTs-IBfJ9rXmpe53oS1FEx-Cxp9Ss6-zKA4MR5_pdxRc8hlnApKwjps5H_XdM8dKOc9b6CqOehnwM9lgZ5_McAxfIwzAY72iW264EMZSMMV2luIkpAmvLbzkNESM9-ara-RzEfBuKiA
+
+{
+    "name": "Passenger2",
+    "age": 43,
+    "gender": "F",
+    "nationality": "French",
+    "email": "passenger2@gmail.com"
+}
