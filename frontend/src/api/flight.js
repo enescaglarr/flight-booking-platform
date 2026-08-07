@@ -3,22 +3,22 @@ import axios from "axios";
 const bookTicket = async (
   token,
   flightId,
-  totalPrice,
   seatInfo = null,
   affPassExists = null,
   affiliatedPassengerId = null,
-  isBusiness = null
+  isBusiness = null,
+  extraBaggage = 0
 ) => {
   try {
     const response = await axios.post(
       "http://localhost:3000/bookTicket",
       {
         flightId,
-        totalPrice,
         seatInfo,
         affPassExists,
         affiliatedPassengerId,
         isBusiness,
+        extraBaggage,
       },
       {
         headers: {

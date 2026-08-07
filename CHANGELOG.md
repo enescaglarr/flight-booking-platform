@@ -118,3 +118,37 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   proper primary button instead of a plain text link.
 - Flight duration now renders as "3h 54m" instead of a raw decimal
   ("3.9 hours").
+
+## 2026-08-07 - Dynamic ticket pricing + Flight Details redesign
+
+- Replaced the flat "Economy 1000 TL / Business 2000 TL" pricing with a
+  real formula: base fare scales with the flight's distance, business
+  class is a multiplier on that, plus add-ons for extra checked baggage
+  and seat selection (window/aisle/middle, with an extra fee for the
+  two exit rows).
+- Security fix: `bookTicket.js` used to trust whatever `totalPrice` the
+  client sent in the request body — a client could submit any price.
+  It's now always computed server-side from the flight's stored
+  distance, class, seat, and baggage count; the client no longer sends
+  a price at all. Also fixed a gap where the balance check only ran
+  when a specific seat was picked, not on the random-seat path.
+- Added `frontend/src/utils/pricing.js`: the same formula mirrored on
+  the frontend for a live "before you submit" price estimate (backend
+  stays authoritative and returns the real charged total on success).
+- Redesigned `SelectFlightDetails`: cabin class is now two side-by-side
+  price cards (Economy vs Business) instead of a `<select>`, and seat
+  selection is an explicit "Random seat (free)" vs "Pick my seat (from
+  50 TL)" choice instead of an easy-to-miss checkbox. Added a Price
+  Summary breakdown (fare / seat fee / baggage fee / total) above the
+  Submit button.
+- Bug fix in `Plane.jsx`: MySQL returns `passengerCapacity / 6` as a
+  decimal string (e.g. `"40.0000"`), and `new Array("40.0000")`
+  produces a 1-element array in JS (not a 40-length one), while
+  `Array.from({length: "40.0000"})` correctly coerces it — the mismatch
+  crashed the seat map on every flight that actually had seed data to
+  render. This was invisible before because there was never real
+  plane/flight data to exercise the path; fixed with a `parseInt` on
+  the row count.
+- Added a background photo to the Flight Details page
+  (`frontend/src/assets/flight-details-background.jpg`), matching the
+  frosted-glass panel treatment used everywhere else.

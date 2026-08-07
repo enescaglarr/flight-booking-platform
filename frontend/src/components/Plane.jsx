@@ -284,7 +284,7 @@ function Plane({version, onSeatSelect, selectedFlightId }) {
       try {
         const fetchedPassengers = await planeView(selectedFlightId);
         setSeatTable(convertToHashtable(fetchedPassengers.passengers));
-        const rowCount = fetchedPassengers.rowCount;
+        const rowCount = parseInt(fetchedPassengers.rowCount, 10);
         setRows(Array.from({ length: rowCount }, (_, i) => i + 1));
         setSelectedSeats(new Array(rowCount).fill(null).map(() => new Array(seatsLeft.length + seatsRight.length).fill(false)));
       } catch (error) {

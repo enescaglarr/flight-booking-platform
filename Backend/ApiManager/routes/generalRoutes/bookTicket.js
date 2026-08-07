@@ -10,19 +10,45 @@ const { adminAccess, crewAccess, passengerAccess } = require("../../ApiAuthoriza
 
 const validSeatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+// Pricing: a real airline charges by route distance, cabin class, and add-ons.
+// Computed server-side so a client can't just send an arbitrary totalPrice.
+const RATE_PER_KM = 0.35; // TL per km, economy base fare
+const BUSINESS_MULTIPLIER = 2.2;
+const BAGGAGE_FEE_PER_BAG = 150; // TL, each extra bag beyond the free allowance
+const WINDOW_AISLE_ROWS = { A: 'window', F: 'window', C: 'aisle', D: 'aisle', B: 'middle', E: 'middle' };
+const SEAT_TYPE_FEES = { window: 150, aisle: 100, middle: 50 };
+const EXIT_ROWS = [1, 6]; // front row of business (1) and front row of economy (6): extra legroom
+const EXIT_ROW_FEE = 150;
+
+function calculateTotalPrice({ distance, isBusiness, seatNumber, seatLetter, extraBaggageCount }) {
+    const baseFare = distance * RATE_PER_KM * (isBusiness ? BUSINESS_MULTIPLIER : 1);
+    const baggageFee = extraBaggageCount * BAGGAGE_FEE_PER_BAG;
+
+    let seatFee = 0;
+    if (seatLetter) {
+        seatFee += SEAT_TYPE_FEES[WINDOW_AISLE_ROWS[seatLetter]] || 0;
+        if (EXIT_ROWS.includes(seatNumber)) {
+            seatFee += EXIT_ROW_FEE;
+        }
+    }
+
+    return Math.round(baseFare + baggageFee + seatFee);
+}
+
 // API endpoint for booking a flight ticket
 // Affiliated Passenger exits as the child
 router.post('/', authentication, passengerAccess, async (req, res) => {
     const firebaseId = req.user.uid;
     try {
-        const { 
-            flightId = null, 
-            totalPrice = null, 
-            seatInfo = null, 
-            affPassExists = null, 
-            affiliatedPassengerId = null, 
-            isBusiness = null
+        const {
+            flightId = null,
+            seatInfo = null,
+            affPassExists = null,
+            affiliatedPassengerId = null,
+            isBusiness = null,
+            extraBaggage = 0
         } = req.body;
+        const extraBaggageCount = Math.max(0, parseInt(extraBaggage) || 0);
 
         const firebaseId = req.user.uid;
 
@@ -59,15 +85,16 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
         }
 
         const seatCapacity = plane.passengerCapacity;
-        seatNumber = null;
+        let seatNumber = null;
+        let seatLetter = null;
         if(seatInfo){
             const seatInfoRegex = /^(\d+)([a-z])$/i; // Regex for "Nx" format where N is a number and x is a valid seat letter
             const match = seatInfo.match(seatInfoRegex);
             if (!match) {
                 return res.status(400).json({ message: "Invalid seat format" });
             }
-            const seatNumber = parseInt(match[1]);
-            const seatLetter = match[2].toUpperCase();
+            seatNumber = parseInt(match[1]);
+            seatLetter = match[2].toUpperCase();
             if (seatNumber <= 0 || seatNumber > seatCapacity / 6) {
                 return res.status(400).json({ message: "Invalid seat number for the flight: " + seatNumber});
             }
@@ -75,22 +102,31 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
                 return res.status(400).json({ message: "Invalid seat letter: " + seatLetter });
             }
         }
-        
+
+        const totalPrice = calculateTotalPrice({
+            distance: thisFlight.distance,
+            isBusiness,
+            seatNumber,
+            seatLetter,
+            extraBaggageCount
+        });
+
         const bookedSeats = thisFlight.seats;
         if (seatCapacity - bookedSeats.length == 0) {
             return res.status(406).json({ message: "Flight capacity is full" });
         }
 
-        seatToBuy = seatInfo 
+        if (passenger.budget < totalPrice) {
+            return res.status(400).json({ message: "Insufficient balance, Price of Flight: " + totalPrice + ", Avaliable Budget: " + passenger.budget});
+        }
+
+        seatToBuy = seatInfo
         const boookedSeatInfos = bookedSeats.map(seatArray => seatArray[1]);
 
         // If there a desired seat
         if(seatInfo){
             if (boookedSeatInfos.includes(seatInfo)) {
                 return res.status(406).json({ message: "Seat is not empty: " + seatInfo });
-            }
-            if (passenger.budget < totalPrice) {
-                return res.status(400).json({ message: "Insufficient balance, Price of Flight: " + totalPrice + ", Avaliable Budget: " + passenger.budget});
             }
         }
         // If no seat selection, give a random ticket according to the economy or business class
@@ -232,7 +268,8 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
                 source,
                 destination
             },
-            userSeatNumber: seatToBuy
+            userSeatNumber: seatToBuy,
+            totalPrice
         });
 
     } catch (err) {

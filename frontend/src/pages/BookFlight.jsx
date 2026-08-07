@@ -84,6 +84,7 @@ function BookFlight() {
           To: flight.destination,
           Departure: formattedDeparture,
           "Flight Duration": formatDuration(flight.duration),
+          distance: flight.distance,
         };
       });
 
@@ -105,7 +106,9 @@ function BookFlight() {
 
   const handleBookClick = (flight) => {
     console.log(`Booking flight: ${flight.id}`);
-    navigate("/book/details", { state: { flightId: flight.id } });
+    navigate("/book/details", {
+      state: { flightId: flight.id, distance: flight.distance },
+    });
   };
 
   const columns = ["From", "To", "Departure", "Flight Duration"];
@@ -128,7 +131,8 @@ function BookFlight() {
         <FlightSearch airports={airports} onSearchClick={handleSearchClick} />
         <div className="my-4 p-4 bg-gray-100 border border-gray-300 rounded">
           <p className="text-lg font-semibold">
-            Ticket Prices: Economy: 1000 TL, Business: 2000 TL
+            Pricing is based on route distance and cabin class, plus any
+            seat or baggage extras you choose at checkout.
           </p>
         </div>
         <div className="my-8"></div>
