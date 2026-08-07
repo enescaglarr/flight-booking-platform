@@ -3,6 +3,7 @@ import Header from "../components/Header";
 import { createUser, login } from "../firebase/auth";
 import { getSignUp, getUserRole } from "../api/fetch";
 import { useNavigate } from "react-router-dom";
+import loginBackground from "../assets/login-background.jpg";
 
 function LoginSignup() {
   const [isSignup, setIsSignup] = useState(false);
@@ -77,76 +78,86 @@ function LoginSignup() {
   };
 
   return (
-    <>
-      <Header />
-      <div className="flex justify-center items-center h-[calc(100vh-70px)]">
-        <div className="min-w-96 w-1/3 max-w-2xl p-10 shadow-lg bg-white rounded-md border-2 border-dune">
+    <div
+      className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat bg-fixed"
+      style={{ backgroundImage: `url(${loginBackground})` }}
+    >
+      <Header transparent />
+      <div className="flex-1 flex justify-center items-center pt-4 pb-20">
+        <div className="min-w-96 w-1/3 max-w-2xl p-8 shadow-2xl bg-white/80 backdrop-blur-md rounded-2xl border border-white/40">
           <h1 className="text-center text-lg font-semibold">
             {isSignup ? "Signup" : "Login"}
           </h1>
-          <hr className="mt-3" />
+          <hr className="mt-2" />
           <form onSubmit={handleLogin}>
             {isSignup && (
-              <div className="mt-3">
-                <label htmlFor="name" className="block text-base mb-2">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  required
-                  minLength={2}
-                  className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
-                  placeholder="Enter your full name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <label htmlFor="age" className="block text-base mb-2">
-                  Age
-                </label>
-                <input
-                  type="number"
-                  min={18}
-                  id="age"
-                  required
-                  className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
-                  placeholder="Enter your age"
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                />
-                <label htmlFor="gender" className="block text-base mb-2">
-                  Gender
-                </label>
-                <select
-                  id="gender"
-                  required
-                  className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                >
-                  <option value="" disabled>
-                    Select your gender
-                  </option>
-                  <option value="M">Male</option>
-                  <option value="F">Female</option>
-                </select>
-
-                <label htmlFor="nationality" className="block text-base mb-2">
-                  Nationality
-                </label>
-                <input
-                  type="text"
-                  id="nationality"
-                  required
-                  className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
-                  placeholder="Enter your nationality"
-                  value={nationality}
-                  onChange={(e) => setNationality(e.target.value)}
-                />
+              <div className="mt-2 grid grid-cols-2 gap-x-3">
+                <div>
+                  <label htmlFor="name" className="block text-sm mb-1">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
+                    required
+                    minLength={2}
+                    className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                    placeholder="Full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="age" className="block text-sm mb-1">
+                    Age
+                  </label>
+                  <input
+                    type="number"
+                    min={18}
+                    id="age"
+                    required
+                    className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                    placeholder="Age"
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gender" className="block text-sm mb-1">
+                    Gender
+                  </label>
+                  <select
+                    id="gender"
+                    required
+                    className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      Select
+                    </option>
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="nationality" className="block text-sm mb-1">
+                    Nationality
+                  </label>
+                  <input
+                    type="text"
+                    id="nationality"
+                    required
+                    className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                    placeholder="Nationality"
+                    value={nationality}
+                    onChange={(e) => setNationality(e.target.value)}
+                  />
+                </div>
               </div>
             )}
-            <div className="mt-3">
-              <label htmlFor="username" className="block text-base mb-2">
+            <div className="mt-2">
+              <label htmlFor="username" className="block text-sm mb-1">
                 E-Mail
               </label>
               <input
@@ -154,14 +165,14 @@ function LoginSignup() {
                 id="username"
                 required
                 minLength={4}
-                className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
                 placeholder="Enter your e-mail"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
-            <div className="mt-3">
-              <label htmlFor="password" className="block text-base mb-2">
+            <div className="mt-2">
+              <label htmlFor="password" className="block text-sm mb-1">
                 Password
               </label>
               <input
@@ -169,24 +180,31 @@ function LoginSignup() {
                 id="password"
                 required
                 minLength={6}
-                className="border w-full text-base px-2 py-1 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
+                className="border w-full text-sm px-2 py-1.5 focus:outline-none focus:ring-0 focus:border-gray-400 bg-white rounded-md mb-2"
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <div className="flex justify-between items-center mt-6">
-              <button type="submit" className="btn btn-primary flex-1 mr-3">
+            <div className="flex justify-between items-center mt-4">
+              <button
+                type="submit"
+                className="btn btn-primary text-white border-none flex-1 mr-3"
+              >
                 {isSignup ? "Sign Up" : "Login"}
               </button>
-              <button type="button" onClick={toggleForm} className="btn">
+              <button
+                type="button"
+                onClick={toggleForm}
+                className="btn btn-outline btn-primary bg-white"
+              >
                 {isSignup ? "Login" : "Sign Up"}
               </button>
             </div>
           </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

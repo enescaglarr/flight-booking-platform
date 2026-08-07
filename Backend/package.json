@@ -13,7 +13,7 @@
     "path": "^0.12.7"
   },
   "scripts": {
-    "start": "nodemon ApiManager/testServer.js",
+    "start": "nodemon ApiManager/server.js",
     "test": "jest"
   },
   "devDependencies": {
