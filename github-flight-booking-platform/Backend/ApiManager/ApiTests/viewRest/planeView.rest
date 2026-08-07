@@ -1,4 +1,0 @@
-###
-
-//GET Plane View Information for a particular flight / Insert flight_id in url
-GET http://localhost:3000/planeView/SU1024
