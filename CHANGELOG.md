@@ -60,3 +60,41 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   up in a 2-column grid, tighter spacing/padding) so it fits in one
   viewport without scrolling on typical screens.
 - Nudged the card position up slightly for both Login and Signup.
+
+## 2026-08-07 - Dashboard background + polish, logout, bug fixes
+
+- Added a background photo (`frontend/src/assets/dashboard-background.jpg`)
+  to `UserDashboard.jsx` (shared by passenger/crew/pilot roles) and
+  `Admin.jsx`, wrapped in the same frosted-glass panel style as the
+  login page.
+- Restyled dashboard buttons/dropdowns/balance display for visual
+  consistency (primary/outline button pairs, badge-style balance),
+  added an empty-state message + "Book a Flight" CTA when there are no
+  upcoming flights, cleaned up a stray `m-8 ...` typo in `Admin.jsx`.
+- Fixed a real bug: `AddBalanceModal` and `ToastContainer` use
+  `position: fixed`, but `backdrop-filter` on an ancestor (our new
+  frosted panel) creates a new CSS containing block, so both were
+  rendering confined to the panel instead of centered on the real
+  viewport. Fixed by portalling the modal to `document.body` and
+  moving `ToastContainer` outside the blurred container (also moved
+  its position to `top-center` so success/error toasts stop covering
+  the header buttons).
+- Restyled `AddBalanceModal`: icon badge, amount input with a "TL"
+  suffix, quick preset amount chips (100/250/500/1000), single primary
+  CTA instead of a plain Add/Close button pair.
+- Added a Logout button (clears `authToken`/`userRole`/`userName`,
+  navigates to `/login`) to both dashboards, styled distinctly
+  (`btn-error` outline) from the primary actions.
+- Fixed the `<details>`-based dropdowns (flight type filter on the
+  user dashboard, entity selector on the admin page) not closing after
+  a selection was made — now closed via a ref on selection.
+
+## 2026-08-07 - Book Flight page background
+
+- Added a background photo (`frontend/src/assets/book-flight-background.jpg`,
+  an airplane-window shot) to `BookFlight.jsx`, wrapped in the same
+  frosted-glass panel used on the other pages. Added a soft
+  `bg-sky-900/25` tint over the photo so its dark window bezel reads as
+  navy rather than clashing black against the bright sky photos used
+  elsewhere. Restyled the "Go to Dashboard" button and moved
+  `ToastContainer` to `top-center` for consistency with the other pages.

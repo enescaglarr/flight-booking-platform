@@ -6,6 +6,7 @@ import { fetchLocations } from "../api/airport";
 import { getFlightsFromToOn } from "../api/flight";
 import { format } from "date-fns";
 import { toast, ToastContainer } from "react-toastify";
+import bookFlightBackground from "../assets/book-flight-background.jpg";
 
 function BookFlight() {
   const navigate = useNavigate();
@@ -103,30 +104,36 @@ function BookFlight() {
   const columns = ["From", "To", "Departure", "Flight Duration"];
 
   return (
-    <div className="container mx-auto p-4 relative">
-      <ToastContainer />
-      <button
-        className="absolute right-0 top-0 m-4 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-        onClick={() => navigate("/user-dashboard")}
-      >
-        Go to Dashboard
-      </button>
-      <h1 className="text-3xl font-bold mb-6">Find the best flight deals!</h1>
-      <FlightSearch airports={airports} onSearchClick={handleSearchClick} />
-      <div className="my-4 p-4 bg-gray-100 border border-gray-300 rounded">
-        <p className="text-lg font-semibold">
-          Ticket Prices: Economy: 1000 TL, Business: 2000 TL
-        </p>
+    <div
+      className="relative min-h-screen bg-cover bg-center bg-no-repeat bg-fixed py-6"
+      style={{ backgroundImage: `url(${bookFlightBackground})` }}
+    >
+      <div className="absolute inset-0 bg-sky-900/25 pointer-events-none" />
+      <ToastContainer position="top-center" />
+      <div className="container mx-auto p-8 relative bg-white/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/40">
+        <button
+          className="absolute right-8 top-8 btn btn-outline btn-primary bg-white"
+          onClick={() => navigate("/user-dashboard")}
+        >
+          Go to Dashboard
+        </button>
+        <h1 className="text-3xl font-bold mb-6 text-gray-800">Find the best flight deals!</h1>
+        <FlightSearch airports={airports} onSearchClick={handleSearchClick} />
+        <div className="my-4 p-4 bg-gray-100 border border-gray-300 rounded">
+          <p className="text-lg font-semibold">
+            Ticket Prices: Economy: 1000 TL, Business: 2000 TL
+          </p>
+        </div>
+        <div className="my-8"></div>
+        {rows.length > 0 && (
+          <FTable
+            columns={columns}
+            rows={rows}
+            mode="book"
+            onClickBook={handleBookClick}
+          />
+        )}
       </div>
-      <div className="my-8"></div>
-      {rows.length > 0 && (
-        <FTable
-          columns={columns}
-          rows={rows}
-          mode="book"
-          onClickBook={handleBookClick}
-        />
-      )}
     </div>
   );
 }
