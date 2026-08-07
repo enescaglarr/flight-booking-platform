@@ -83,7 +83,7 @@ function BookFlight() {
           From: flight.source,
           To: flight.destination,
           Departure: formattedDeparture,
-          "Flight Duration": `${flight.duration} hours`,
+          "Flight Duration": formatDuration(flight.duration),
         };
       });
 
@@ -94,6 +94,13 @@ function BookFlight() {
       console.error("Failed to fetch flights:", error);
       toast.error(`Something went wrong: ${error.message}`);
     }
+  };
+
+  const formatDuration = (hours) => {
+    const totalMinutes = Math.round(hours * 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${h}h ${m}m`;
   };
 
   const handleBookClick = (flight) => {

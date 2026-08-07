@@ -14,7 +14,7 @@ function FTable({ columns, rows, mode, onClickBook }) {
             </th>
           ))}
           {mode === "book" && (
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
               Book Ticket
             </th>
           )}
@@ -32,10 +32,10 @@ function FTable({ columns, rows, mode, onClickBook }) {
               </td>
             ))}
             {mode === "book" && (
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+              <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
                 <button
                   onClick={() => onClickBook(row)}
-                  className="text-indigo-600 hover:text-indigo-900"
+                  className="btn btn-sm btn-primary text-white border-none"
                 >
                   Book
                 </button>

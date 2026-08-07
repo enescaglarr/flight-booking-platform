@@ -11,6 +11,8 @@ const options = {
 mongoose.connect(process.env.URI,options)
   .then(() => {
       console.log('Connected to MongoDB Database');
+      const { seedDatabase } = require('../DataGeneration/seedData');
+      seedDatabase();
   })
   .catch((error) => {
       console.error('Error connecting to MongoDB:', error);

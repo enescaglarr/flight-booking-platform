@@ -98,3 +98,23 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   navy rather than clashing black against the bright sky photos used
   elsewhere. Restyled the "Go to Dashboard" button and moved
   `ToastContainer` to `top-center` for consistency with the other pages.
+
+## 2026-08-07 - Auto-seeded demo flight data
+
+- The From/To dropdowns and flight search on the Book Flight page had
+  no data to show because nothing populates the database by default —
+  the existing `Backend/DataGeneration/*.js` scripts are one-off, manual,
+  faker-random, and not idempotent (re-running them duplicates rows).
+- Added `Backend/DataGeneration/seedData.js`: a small hardcoded dataset
+  (4 airports, 3 planes, an Istanbul hub-and-spoke network of 6 routes)
+  and an idempotent seed routine that runs automatically every time the
+  backend starts (hooked into `mongo-connection.js`, writes to both
+  MongoDB and MySQL to satisfy the SQL foreign keys booking relies on).
+  Flight dates are a rolling 10-day-ahead window recomputed on every
+  start; existing bookings/crew/pilot assignments on a seeded flight are
+  never overwritten (`$setOnInsert` in Mongo, and the SQL side has no
+  live-mutated columns to protect).
+- Restyled `FTable`'s Book column: centered instead of right-aligned,
+  proper primary button instead of a plain text link.
+- Flight duration now renders as "3h 54m" instead of a raw decimal
+  ("3.9 hours").
