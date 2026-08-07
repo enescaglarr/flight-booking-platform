@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Table from "../components/Table.jsx";
 import { useNavigate } from 'react-router-dom';
 import CreateModals from "../components/CreateModals.jsx";
 import { getAllInfo, getAllPassengers, getAllCabinCrew, getAllFlightCrew, getAllLocation } from '../api/fetch.jsx';
+import dashboardBackground from "../assets/dashboard-background.jpg";
 
 function Admin() {
     const navigate = useNavigate();
+    const optionDropdownRef = useRef(null);
     const [selectedOption, setSelectedOption] = useState('Flights');
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState("");
@@ -22,6 +24,7 @@ function Admin() {
         setSelectedOption(option);
         setSearchTerm("");
         setEntryCount(50);
+        optionDropdownRef.current?.removeAttribute("open");
     };
 
     const handleCreateClick = () => {
@@ -36,6 +39,13 @@ function Admin() {
 
     const loadMoreEntries = () => {
         setEntryCount(entryCount + 50);
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("userRole");
+        localStorage.removeItem("userName");
+        navigate("/login");
     };
 
     useEffect(() => {
@@ -249,11 +259,23 @@ function Admin() {
     }
 
     return (
-        <div className="test">
+        <div
+            className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed py-6"
+            style={{ backgroundImage: `url(${dashboardBackground})` }}
+        >
+        <div className="test bg-white/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/40 mx-6 p-2">
+            <div className="flex justify-end pt-4 px-6">
+                <button
+                    className="btn btn-outline btn-error bg-white"
+                    onClick={handleLogout}
+                >
+                    Logout
+                </button>
+            </div>
             <div className="flex justify-between items-center">
-                <div className="m-8 ...">
-                    <details className="dropdown">
-                        <summary className="m-1 btn">Select ({selectedOption})</summary>
+                <div className="m-8">
+                    <details className="dropdown" ref={optionDropdownRef}>
+                        <summary className="m-1 btn btn-outline btn-primary bg-white">Select ({selectedOption})</summary>
                         <ul className="p-2 shadow menu dropdown-content z-[1] bg-base-100 rounded-box w-52">
                             <li onClick={() => handleSelectChange('Flights')}><a className={selectedOption === 'Flights' ? 'font-bold' : ''}>Flights</a></li>
                             <li onClick={() => handleSelectChange('Passenger')}><a className={selectedOption === 'Passenger' ? 'font-bold' : ''}>Passenger</a></li>
@@ -262,23 +284,24 @@ function Admin() {
                         </ul>
                     </details>
                 </div>
-                <div className="m-8 ...">
-                    <label className="input input-bordered flex items-center gap-2">
+                <div className="m-8">
+                    <label className="input input-bordered input-primary flex items-center gap-2 bg-white">
                         <input type="text" className="grow" placeholder="Search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 opacity-70"><path fillRule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clipRule="evenodd" /></svg>
                     </label>
                 </div>
-                <div className="m-8 ...">
-                    <button className="btn" onClick={handleCreateClick}>Create Flight!</button>
+                <div className="m-8">
+                    <button className="btn btn-primary text-white border-none" onClick={handleCreateClick}>Create Flight!</button>
                 </div>
             </div>
             <Table rows={currentEntries} cols={cols} />
             {currentEntries.length < flights.length && (
-                <div className="flex justify-center mt-4">
-                    <button className="btn" onClick={loadMoreEntries}>Load More</button>
+                <div className="flex justify-center my-4">
+                    <button className="btn btn-outline btn-primary bg-white" onClick={loadMoreEntries}>Load More</button>
                 </div>
             )}
             <CreateModals modalType={modalType} closeModal={closeModal} />
+        </div>
         </div>
     );
 }

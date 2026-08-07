@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -10,9 +10,11 @@ import {
   getPreviousFlights,
   cancelFlight,
 } from "../api/flight";
+import dashboardBackground from "../assets/dashboard-background.jpg";
 
 function UserDashboard() {
   const navigate = useNavigate();
+  const flightDropdownRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const userName = localStorage.getItem("userName");
   const [balance, setBalance] = useState(null);
@@ -112,10 +114,18 @@ function UserDashboard() {
   const handleFlightSelection = (type) => {
     setSelectedFlightType(type);
     setFlights(type === "Upcoming Flights" ? upcomingFlights : prevFlights);
+    flightDropdownRef.current?.removeAttribute("open");
   };
 
   const handleBookFlightClick = () => {
     navigate("/book");
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userName");
+    navigate("/login");
   };
 
   const handleSeeDetails = (flightNumber) => {
@@ -138,35 +148,49 @@ function UserDashboard() {
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <ToastContainer />
-      <div className="flex justify-between items-center my-4">
-        <h1 className="text-3xl font-bold">Welcome, {userName}!</h1>
-        {userRole === "passenger" && (
-          <div>
-            <button
-              className="btn bg-jonquil hover:bg-jonquil-dark mr-2"
-              onClick={handleBookFlightClick}
-            >
-              Book a Flight
-            </button>
-            <button
-              className="btn bg-dune hover:bg-dune-dark"
-              onClick={() => setIsOpen(true)}
-            >
-              Add to Balance
-            </button>
-            <AddBalanceModal
-              isOpen={isOpen}
-              onClose={() => setIsOpen(false)}
-              onAddBalance={handleAddBalance}
-            />
-          </div>
-        )}
+    <div
+      className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed py-6"
+      style={{ backgroundImage: `url(${dashboardBackground})` }}
+    >
+    <ToastContainer position="top-center" />
+    <div className="container mx-auto p-8 bg-white/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/40">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-800">Welcome, {userName}!</h1>
+        <div className="flex items-center gap-3">
+          {userRole === "passenger" && (
+            <>
+              <button
+                className="btn btn-primary text-white border-none"
+                onClick={handleBookFlightClick}
+              >
+                Book a Flight
+              </button>
+              <button
+                className="btn btn-outline btn-primary bg-white"
+                onClick={() => setIsOpen(true)}
+              >
+                Add to Balance
+              </button>
+              <AddBalanceModal
+                isOpen={isOpen}
+                onClose={() => setIsOpen(false)}
+                onAddBalance={handleAddBalance}
+              />
+            </>
+          )}
+          <button
+            className="btn btn-outline btn-error bg-white"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+        </div>
       </div>
-      <div className="flex justify-between items-center my-4">
-        <details className="dropdown">
-          <summary className="m-1 btn">{selectedFlightType}</summary>
+      <div className="flex justify-between items-center mb-4">
+        <details className="dropdown" ref={flightDropdownRef}>
+          <summary className="m-1 btn btn-outline btn-primary bg-white">
+            {selectedFlightType}
+          </summary>
           <ul className="p-2 shadow menu dropdown-content z-[1] bg-base-100 rounded-box w-52">
             <li onClick={() => handleFlightSelection("Upcoming Flights")}>
               <a className="btn btn-ghost">Upcoming Flights</a>
@@ -177,24 +201,49 @@ function UserDashboard() {
           </ul>
         </details>
         {userRole === "passenger" && balance !== null && (
-          <p>Remaining Balance: {balance} TL</p>
+          <span className="badge badge-primary badge-outline bg-white px-4 py-3 text-sm font-semibold">
+            Remaining Balance: {balance} TL
+          </span>
         )}
       </div>
-      <hr />
-      <h2 className="text-2xl font-semibold my-4">{selectedFlightType}</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {flights.map((flight, index) => (
-          <FlightInfoCard
-            key={index}
-            date={flight.date}
-            time={flight.time}
-            route={flight.route}
-            onCancel={() => handleCancelFlight(flight.flightNumber)}
-            onSeeDetails={() => handleSeeDetails(flight.flightNumber)}
-            userRole={userRole}
-          />
-        ))}
-      </div>
+      <hr className="border-gray-300" />
+      <h2 className="text-2xl font-semibold my-4 text-gray-800">{selectedFlightType}</h2>
+      {flights.length === 0 ? (
+        selectedFlightType === "Upcoming Flights" ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600 mb-4">
+              You don't have any flights yet, let's book one now!
+            </p>
+            {userRole === "passenger" && (
+              <button
+                className="btn btn-primary text-white border-none"
+                onClick={handleBookFlightClick}
+              >
+                Book a Flight
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="text-center text-gray-500 py-12">
+            No {selectedFlightType.toLowerCase()} to show.
+          </p>
+        )
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {flights.map((flight, index) => (
+            <FlightInfoCard
+              key={index}
+              date={flight.date}
+              time={flight.time}
+              route={flight.route}
+              onCancel={() => handleCancelFlight(flight.flightNumber)}
+              onSeeDetails={() => handleSeeDetails(flight.flightNumber)}
+              userRole={userRole}
+            />
+          ))}
+        </div>
+      )}
+    </div>
     </div>
   );
 }
