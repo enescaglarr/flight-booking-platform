@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { baseFareFor } from "../utils/pricing";
+import { baseFareFor, BAGGAGE_FEE_PER_BAG, MAX_EXTRA_BAGGAGE } from "../utils/pricing";
 
 function ChoiceCard({ selected, disabled, onClick, title, subtitle, price }) {
   return (
@@ -7,18 +7,31 @@ function ChoiceCard({ selected, disabled, onClick, title, subtitle, price }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`flex-1 text-left border-2 rounded-lg p-4 transition ${
+      className={`relative flex-1 text-left border-2 rounded-xl p-4 transition ${
         disabled
           ? "border-gray-100 bg-gray-50 cursor-not-allowed opacity-60"
           : selected
-          ? "border-primary bg-primary/10"
-          : "border-gray-200 bg-white hover:border-primary/50"
+          ? "border-primary bg-primary/5 shadow-md"
+          : "border-gray-200 bg-white hover:border-primary/40 hover:shadow-sm"
       }`}
     >
-      <p className="font-semibold">{title}</p>
+      {selected && !disabled && (
+        <span className="absolute top-3 right-3 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-xs">
+          ✓
+        </span>
+      )}
+      <p className="font-semibold text-gray-800">{title}</p>
       <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
-      <p className="text-lg font-bold mt-2">{price}</p>
+      <p className="text-lg font-bold mt-3 text-primary">{price}</p>
     </button>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
+      {children}
+    </p>
   );
 }
 
@@ -50,9 +63,9 @@ function SelectFlightDetails({
   const businessFare = baseFareFor(distance, true);
 
   return (
-    <div className="border p-8 rounded-lg shadow-lg max-w-lg mx-auto">
-      <div className="form-control mb-4">
-        <p className="label-text font-medium mb-2">Cabin class</p>
+    <div className="w-full lg:w-[440px] bg-white rounded-2xl shadow-xl p-6">
+      <div className="mb-6">
+        <SectionLabel>Cabin class</SectionLabel>
         <div className="flex gap-3">
           <ChoiceCard
             selected={flightClass === "economy"}
@@ -71,34 +84,8 @@ function SelectFlightDetails({
         </div>
       </div>
 
-      <div className="form-control mb-4">
-        <label className="label cursor-pointer border p-2 rounded">
-          <input
-            type="checkbox"
-            className="checkbox"
-            checked={hasYoungChild}
-            onChange={handleChildCheckboxChange}
-          />
-          <span className="label-text">
-            Do you have a smaller than 2 years old child flying with you?
-          </span>
-        </label>
-        {showChildDetails && (
-          <div className="mt-2">
-            <input
-              type="text"
-              placeholder="Child's ID"
-              className="input input-bordered w-full"
-              name="id"
-              value={childDetails.id}
-              onChange={handleChildDetailsChange}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="form-control mb-4">
-        <p className="label-text font-medium mb-2">Seat selection</p>
+      <div className="mb-6">
+        <SectionLabel>Seat selection</SectionLabel>
         <div className="flex gap-3">
           <ChoiceCard
             selected={!selectSeat}
@@ -113,7 +100,7 @@ function SelectFlightDetails({
             disabled={!flightClass}
             onClick={() => setSelectSeat(true)}
             title="Pick my seat"
-            subtitle="Choose on the cabin map below"
+            subtitle="Choose on the cabin map"
             price="from 50 TL"
           />
         </div>
@@ -130,20 +117,59 @@ function SelectFlightDetails({
         )}
       </div>
 
-      <div className="form-control">
-        <label className="label cursor-pointer border p-4 rounded">
-          <span className="label-text">Extra checked baggage</span>
+      <div className="mb-6 bg-gray-50 rounded-xl p-4">
+        <div className="flex items-center justify-between">
+          <span className="font-medium text-gray-700">Extra checked baggage</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="btn btn-sm btn-circle btn-outline bg-white"
+              disabled={extraBaggage <= 0}
+              onClick={() => setExtraBaggage(Math.max(0, extraBaggage - 1))}
+            >
+              −
+            </button>
+            <span className="w-4 text-center font-semibold">{extraBaggage}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-circle btn-outline bg-white"
+              disabled={extraBaggage >= MAX_EXTRA_BAGGAGE}
+              onClick={() =>
+                setExtraBaggage(Math.min(MAX_EXTRA_BAGGAGE, extraBaggage + 1))
+              }
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <p className="text-sm text-gray-500 mt-2">
+          {BAGGAGE_FEE_PER_BAG} TL per extra bag, up to {MAX_EXTRA_BAGGAGE} per
+          passenger.
+        </p>
+      </div>
+
+      <div className="bg-gray-50 rounded-xl p-4">
+        <label className="flex items-center gap-3 cursor-pointer">
           <input
-            type="number"
-            min="0"
-            className="input input-bordered w-24"
-            value={extraBaggage}
-            onChange={(e) =>
-              setExtraBaggage(Math.max(0, parseInt(e.target.value) || 0))
-            }
+            type="checkbox"
+            className="checkbox checkbox-primary"
+            checked={hasYoungChild}
+            onChange={handleChildCheckboxChange}
           />
+          <span className="text-gray-700">
+            Traveling with a child under 2?
+          </span>
         </label>
-        <p className="text-sm text-gray-500 mt-1 px-1">150 TL per extra bag</p>
+        {showChildDetails && (
+          <input
+            type="text"
+            placeholder="Child's ID"
+            className="input input-bordered w-full mt-3 bg-white"
+            name="id"
+            value={childDetails.id}
+            onChange={handleChildDetailsChange}
+          />
+        )}
       </div>
     </div>
   );

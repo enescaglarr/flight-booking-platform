@@ -152,3 +152,35 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
 - Added a background photo to the Flight Details page
   (`frontend/src/assets/flight-details-background.jpg`), matching the
   frosted-glass panel treatment used everywhere else.
+
+## 2026-08-07 - Flight Details polish: baggage cap, layout, balance
+
+- Capped extra baggage at 3 bags per passenger (matches real airlines'
+  online-booking caps, e.g. American Airlines) and replaced the raw
+  number input with a +/- stepper, enforced both client-side and
+  server-side (`MAX_EXTRA_BAGGAGE` in `bookTicket.js` and
+  `frontend/src/utils/pricing.js`).
+- Moved the seat map to sit beside the details card (in its own
+  matching card) instead of stacked below it.
+- Added a visible balance badge to the Flight Details header (it was
+  already being fetched for the pre-submit balance check, just never
+  shown).
+- Restyled `SelectFlightDetails` and the price summary to match the
+  app's white rounded-2xl card language (checkmark badges on selected
+  choice cards, consistent section labels, Submit built into the price
+  card) instead of the old plain bordered box.
+
+## 2026-08-08 - Fix booking crash (real end-to-end test caught this)
+
+- `bookTicket.js` crashed the entire backend process on the most common
+  booking case (no affiliated child passenger): `isChildSittingWithParent`
+  is `NOT NULL` in MySQL, but the code passed `affPassExists` straight
+  through, which is `null` in that case — a `ER_BAD_NULL_ERROR`. Fixed
+  by coercing it to a real boolean (`Boolean(affPassExists)`) before
+  writing to both Mongo and MySQL.
+- That error then crashed the whole Node process (`ERR_HTTP_HEADERS_SENT`,
+  taking the backend down until a manual restart): the MySQL error
+  handlers called `res.status(500).json(...)` *and* passed that as the
+  promise rejection value, so the outer `catch` tried to send a second
+  response for the same request. Fixed by rejecting with the actual
+  `err` and letting the single outer `catch` respond.

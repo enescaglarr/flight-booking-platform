@@ -15,6 +15,7 @@ const validSeatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
 const RATE_PER_KM = 0.35; // TL per km, economy base fare
 const BUSINESS_MULTIPLIER = 2.2;
 const BAGGAGE_FEE_PER_BAG = 150; // TL, each extra bag beyond the free allowance
+const MAX_EXTRA_BAGGAGE = 3; // matches real airlines' online checked-bag caps (e.g. American Airlines)
 const WINDOW_AISLE_ROWS = { A: 'window', F: 'window', C: 'aisle', D: 'aisle', B: 'middle', E: 'middle' };
 const SEAT_TYPE_FEES = { window: 150, aisle: 100, middle: 50 };
 const EXIT_ROWS = [1, 6]; // front row of business (1) and front row of economy (6): extra legroom
@@ -48,7 +49,7 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
             isBusiness = null,
             extraBaggage = 0
         } = req.body;
-        const extraBaggageCount = Math.max(0, parseInt(extraBaggage) || 0);
+        const extraBaggageCount = Math.min(MAX_EXTRA_BAGGAGE, Math.max(0, parseInt(extraBaggage) || 0));
 
         const firebaseId = req.user.uid;
 
@@ -180,25 +181,28 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
         }
         
         // If no error, buy ticket - update the database
+        // isChildSittingWithParent is NOT NULL in MySQL; affPassExists is null/undefined
+        // for the common case with no affiliated passenger, so it must be coerced.
+        const isChildSittingWithParent = Boolean(affPassExists);
         let updatedFlight = null;
         if(affPassExists){
             // Update the flight in Mongo
             updatedFlight = await flightTable.findOneAndUpdate(
                 { flightNumber: flightId },
-                { $push: { seats: [affiliatedPassengerId, seatToBuy, passenger.passenger_id, affPassExists] } },
+                { $push: { seats: [affiliatedPassengerId, seatToBuy, passenger.passenger_id, isChildSittingWithParent] } },
                 { new: true }
-            );          
+            );
 
             // Update the seats in MySQL
             const queryUpdateSeats = 'INSERT INTO Seats (flight_id, passenger_id, seat_number, parentPassenger, isChildSittingWithParent) VALUES (?, ?, ?, ?, ?)';
             await new Promise((resolve, reject) => {
-                req.mysqlConnection.query(queryUpdateSeats, [flightId, affiliatedPassengerId, seatToBuy, passenger.passenger_id, affPassExists], (err, result) => {
+                req.mysqlConnection.query(queryUpdateSeats, [flightId, affiliatedPassengerId, seatToBuy, passenger.passenger_id, isChildSittingWithParent], (err, result) => {
                     if (err) {
                         console.error('MySQL error:', err);
-                        return reject(res.status(500).json({ message: 'MySQL error' }));
+                        return reject(err);
                     }
                     resolve(result);
-                });            
+                });
             });
             console.log('Seats updated successfully');
         }
@@ -206,17 +210,17 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
             // Update the flight in Mongo
             updatedFlight = await flightTable.findOneAndUpdate(
                 { flightNumber: flightId },
-                { $push: { seats: [passenger.passenger_id, seatToBuy, affiliatedPassengerId, affPassExists] } },
+                { $push: { seats: [passenger.passenger_id, seatToBuy, affiliatedPassengerId, isChildSittingWithParent] } },
                 { new: true }
             );
 
             // Update the seats in MySQL
             const queryUpdateSeats = 'INSERT INTO Seats (flight_id, passenger_id, seat_number, parentPassenger, isChildSittingWithParent) VALUES (?, ?, ?, ?, ?)';
             await new Promise((resolve, reject) => {
-                req.mysqlConnection.query(queryUpdateSeats, [flightId, passenger.passenger_id, seatToBuy, affiliatedPassengerId, affPassExists], (err, result) => {
+                req.mysqlConnection.query(queryUpdateSeats, [flightId, passenger.passenger_id, seatToBuy, affiliatedPassengerId, isChildSittingWithParent], (err, result) => {
                     if (err) {
                         console.error('MySQL error:', err);
-                        return reject(res.status(500).json({ message: 'MySQL error' }));
+                        return reject(err);
                     }
                     resolve(result);
                 });
@@ -251,7 +255,7 @@ router.post('/', authentication, passengerAccess, async (req, res) => {
             req.mysqlConnection.query(queryUpdateBudget, [totalPrice, passenger.passenger_id], (err, result) => {
                 if (err) {
                     console.error('MySQL error:', err);
-                    return reject(res.status(500).json({ message: 'MySQL error' }));
+                    return reject(err);
                 }
                 resolve(result);
             });

@@ -4,6 +4,7 @@
 export const RATE_PER_KM = 0.35;
 export const BUSINESS_MULTIPLIER = 2.2;
 export const BAGGAGE_FEE_PER_BAG = 150;
+export const MAX_EXTRA_BAGGAGE = 3; // matches real airlines' online checked-bag caps (e.g. American Airlines)
 export const SEAT_TYPE_FEES = { window: 150, aisle: 100, middle: 50 };
 export const WINDOW_AISLE_ROWS = {
   A: "window",

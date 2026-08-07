@@ -151,44 +151,54 @@ function BookFlightDetails() {
     >
       <ToastContainer position="top-center" />
       <div className="container mx-auto p-8 bg-white/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/40">
-      <div className="flex justify-between w-full mb-4">
-        <h2 className="text-2xl font-bold text-gray-800 mt-4">Flight Details</h2>
+      <div className="flex justify-between items-center w-full mb-6">
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-bold text-gray-800">Flight Details</h2>
+          <span className="badge badge-primary badge-outline bg-white px-3 py-3 text-sm font-semibold">
+            Balance: {balance} TL
+          </span>
+        </div>
         <button
-          className="btn btn-outline btn-primary bg-white mt-4"
+          className="btn btn-outline btn-primary bg-white"
           onClick={() => navigate("/book")}
         >
           Go Back to Book Flight
         </button>
       </div>
-      <SelectFlightDetails
-        flightClass={flightClass}
-        setFlightClass={setFlightClass}
-        hasYoungChild={hasYoungChild}
-        setHasYoungChild={setHasYoungChild}
-        childDetails={childDetails}
-        setChildDetails={setChildDetails}
-        selectSeat={selectSeat}
-        setSelectSeat={setSelectSeat}
-        extraBaggage={extraBaggage}
-        setExtraBaggage={setExtraBaggage}
-        distance={distance}
-      />
-      {selectSeat && (
-        <>
-          <div className="flex justify-center w-full mb-4">
-            <h2 className="text-2xl font-bold mt-4">Plane Layout</h2>
+
+      <div className="flex flex-col lg:flex-row gap-6 items-start justify-center">
+        <SelectFlightDetails
+          flightClass={flightClass}
+          setFlightClass={setFlightClass}
+          hasYoungChild={hasYoungChild}
+          setHasYoungChild={setHasYoungChild}
+          childDetails={childDetails}
+          setChildDetails={setChildDetails}
+          selectSeat={selectSeat}
+          setSelectSeat={setSelectSeat}
+          extraBaggage={extraBaggage}
+          setExtraBaggage={setExtraBaggage}
+          distance={distance}
+        />
+
+        {selectSeat && (
+          <div className="bg-white rounded-2xl shadow-xl p-6 mx-auto lg:mx-0">
+            <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 text-center">
+              Plane Layout
+            </p>
+            <Plane
+              size={10}
+              version={flightClass}
+              onSeatSelect={handleSeatSelect}
+              selectedFlightId={flightId}
+            />
           </div>
-          <Plane
-            size={10}
-            version={flightClass}
-            onSeatSelect={handleSeatSelect}
-            selectedFlightId={flightId}
-          />
-        </>
-      )}
+        )}
+      </div>
+
       {priceInfo && (
-        <div className="max-w-sm mx-auto mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
-          <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
+        <div className="w-full max-w-md mx-auto bg-white rounded-2xl shadow-xl p-6 mt-6">
+          <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
             Price Summary
           </p>
           <div className="flex justify-between text-sm text-gray-600 py-1">
@@ -207,21 +217,29 @@ function BookFlightDetails() {
               <span>{priceInfo.baggageFee} TL</span>
             </div>
           )}
-          <hr className="my-2" />
-          <div className="flex justify-between text-lg font-bold text-gray-800">
+          <hr className="my-3" />
+          <div className="flex justify-between text-lg font-bold text-gray-800 mb-4">
             <span>Total</span>
             <span>{priceInfo.total} TL</span>
           </div>
+          <button
+            className="btn btn-primary text-white border-none w-full"
+            onClick={handleSubmit}
+          >
+            Submit
+          </button>
         </div>
       )}
-      <div className="flex justify-center mt-6">
-        <button
-          className="btn btn-primary text-white border-none"
-          onClick={handleSubmit}
-        >
-          Submit
-        </button>
-      </div>
+      {!priceInfo && (
+        <div className="flex justify-center mt-6">
+          <button
+            className="btn btn-primary text-white border-none"
+            onClick={handleSubmit}
+          >
+            Submit
+          </button>
+        </div>
+      )}
       </div>
     </div>
   );
