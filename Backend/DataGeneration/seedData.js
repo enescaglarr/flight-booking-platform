@@ -5,6 +5,7 @@
 const { locationTable } = require("../Models/Location");
 const { planeTable } = require("../Models/Plane");
 const { flightTable } = require("../Models/Flight");
+const { passengerTable } = require("../Models/Passenger");
 const { connectToDatabase } = require("../DatabaseConnection/sql-connection");
 
 const AIRPORTS = [
@@ -32,6 +33,24 @@ const ROUTES = [
 
 // How many days ahead (from "now", recomputed on every server start) to keep flights available for.
 const DAYS_AHEAD = 10;
+
+// A handful of fake passengers + a few pre-taken seats per (otherwise empty) flight,
+// purely so the seat map looks realistic instead of completely empty. Never touches
+// a flight that already has a real booking on it (see seedTakenSeats below).
+const DEMO_PASSENGERS = [
+  { passenger_id: "DP000001", name: "Ayse Yilmaz", age: 34, gender: "F", nationality: "Turkish", email: "demo1@suflight.test", budget: 1000 },
+  { passenger_id: "DP000002", name: "Mehmet Kaya", age: 41, gender: "M", nationality: "Turkish", email: "demo2@suflight.test", budget: 1000 },
+  { passenger_id: "DP000003", name: "John Smith", age: 29, gender: "M", nationality: "British", email: "demo3@suflight.test", budget: 1000 },
+  { passenger_id: "DP000004", name: "Emma Brown", age: 37, gender: "F", nationality: "British", email: "demo4@suflight.test", budget: 1000 },
+  { passenger_id: "DP000005", name: "Pierre Dubois", age: 52, gender: "M", nationality: "French", email: "demo5@suflight.test", budget: 1000 },
+  { passenger_id: "DP000006", name: "Sophie Martin", age: 26, gender: "F", nationality: "French", email: "demo6@suflight.test", budget: 1000 },
+  { passenger_id: "DP000007", name: "James Wilson", age: 45, gender: "M", nationality: "American", email: "demo7@suflight.test", budget: 1000 },
+  { passenger_id: "DP000008", name: "Olivia Davis", age: 31, gender: "F", nationality: "American", email: "demo8@suflight.test", budget: 1000 },
+];
+
+// Rows chosen to fit every seeded plane (smallest has 20 rows): a couple of
+// business seats (rows 1-5) and a spread of economy seats.
+const TAKEN_SEAT_NUMBERS = ["3A", "3D", "7B", "10C", "10D", "14F", "18A"];
 
 function formatDateTime(date) {
   return date.toISOString().slice(0, 19).replace("T", " ");
@@ -106,6 +125,64 @@ async function seedFlightsMongo(flights) {
   }
 }
 
+async function seedPassengersMongo() {
+  for (const p of DEMO_PASSENGERS) {
+    await passengerTable.updateOne(
+      { passenger_id: p.passenger_id },
+      {
+        $setOnInsert: {
+          ...p,
+          parent1: null,
+          parent2: null,
+          flights: [],
+          firebase_id: null,
+        },
+      },
+      { upsert: true }
+    );
+  }
+}
+
+async function seedPassengersSQL(connection) {
+  for (const p of DEMO_PASSENGERS) {
+    await query(
+      connection,
+      `INSERT IGNORE INTO Passengers (passenger_id, name, age, gender, nationality, email, budget, firebase_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [p.passenger_id, p.name, p.age, p.gender, p.nationality, p.email, p.budget, null]
+    );
+  }
+}
+
+// Only seeds fake "taken" seats onto a flight that has ZERO existing seats
+// (i.e. nobody, real or fake, has booked it yet) so a real test booking is
+// never touched, duplicated, or double-booked into the same seat.
+async function seedTakenSeats(flights, connection) {
+  for (let i = 0; i < flights.length; i++) {
+    const flight = await flightTable.findOne({ flightNumber: flights[i].flightNumber });
+    if (!flight || flight.seats.length > 0) continue;
+
+    const newSeats = TAKEN_SEAT_NUMBERS.map((seatNumber, seatIdx) => {
+      const passenger = DEMO_PASSENGERS[(i + seatIdx) % DEMO_PASSENGERS.length];
+      return { seatNumber, passenger };
+    });
+
+    await flightTable.updateOne(
+      { flightNumber: flights[i].flightNumber, seats: { $size: 0 } },
+      { $push: { seats: { $each: newSeats.map(s => [s.passenger.passenger_id, s.seatNumber, null, false]) } } }
+    );
+
+    for (const { seatNumber, passenger } of newSeats) {
+      await query(
+        connection,
+        `INSERT IGNORE INTO Seats (flight_id, passenger_id, seat_number, parentPassenger, isChildSittingWithParent)
+         VALUES (?, ?, ?, ?, ?)`,
+        [flights[i].flightNumber, passenger.passenger_id, seatNumber, null, false]
+      );
+    }
+  }
+}
+
 function query(connection, sql, params) {
   return new Promise((resolve, reject) => {
     connection.query(sql, params, (err, results) => {
@@ -173,6 +250,7 @@ async function seedDatabase() {
   try {
     await seedLocationsMongo();
     await seedPlanesMongo();
+    await seedPassengersMongo();
     await seedFlightsMongo(flights);
   } catch (error) {
     console.error("Error seeding MongoDB demo data:", error);
@@ -183,7 +261,9 @@ async function seedDatabase() {
     connection = await connectToDatabase();
     await seedLocationsSQL(connection);
     await seedPlanesSQL(connection);
+    await seedPassengersSQL(connection);
     await seedFlightsSQL(connection, flights);
+    await seedTakenSeats(flights, connection);
     console.log(`Seed data ready: ${AIRPORTS.length} airports, ${flights.length} flights over the next ${DAYS_AHEAD} days.`);
   } catch (error) {
     console.error("Error seeding MySQL demo data:", error);

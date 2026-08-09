@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { planeView } from "../api/fetch";
+import { seatFeeFor } from "../utils/pricing";
 
 /* Information about modes
 
@@ -163,7 +164,7 @@ const Seats = ({
                       Seat: {seatMap[seat]}
                       {rowNumber}
                     </p>
-                    <p>Price: 100TL</p>
+                    <p>Price: {seatFeeFor(`${rowNumber}${seatMap[seat]}`)} TL</p>
                   </div>
                 </div>
               )}
@@ -244,7 +245,7 @@ const Seats = ({
                       Seat: {seatMap[seat]}
                       {rowNumber}
                     </p>
-                    <p>Price: 100TL</p>
+                    <p>Price: {seatFeeFor(`${rowNumber}${seatMap[seat]}`)} TL</p>
                   </div>
                 </div>
               )}
@@ -256,7 +257,125 @@ const Seats = ({
   );
 };
 
-function Plane({version, onSeatSelect, selectedFlightId }) {
+const horizontalSeatLetter = { 1: "A", 2: "B", 3: "C", 4: "D", 5: "E", 6: "F" };
+
+function getHorizontalSeatClass(row, seatIdx, data, selectedSeats, mode, type) {
+  const seatKey = `${row}${horizontalSeatLetter[seatIdx]}`;
+  const isDataPresent = seatKey in data;
+  const isSelected = selectedSeats[row - 1] && selectedSeats[row - 1][seatIdx - 1];
+  let classes = "w-6 h-6 rounded-md ";
+  if (type === 0 && row <= 5) {
+    classes += isDataPresent
+      ? " bg-red-500"
+      : isSelected
+      ? " bg-secondary"
+      : " cursor-pointer hover:bg-secondary/70";
+  } else if (type === 1 && row > 5) {
+    classes += isDataPresent
+      ? " bg-red-500"
+      : isSelected
+      ? " bg-secondary"
+      : " cursor-pointer hover:bg-secondary/70";
+  } else if (type === 2) {
+    classes += isDataPresent ? "" : " bg-slate-950";
+  }
+  classes += row <= 5 ? " bg-primary" : " bg-gray-500";
+  return classes;
+}
+
+function PersonSilhouette() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white">
+      <circle cx="12" cy="7" r="4" />
+      <path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8" />
+    </svg>
+  );
+}
+
+function HorizontalCabin({ rows, data, selectedSeats, mode, type, onClick }) {
+  const leftLetters = [1, 2, 3];
+  const rightLetters = [4, 5, 6];
+
+  const seatCell = (row, seatIdx) => {
+    const seatKey = `${row}${horizontalSeatLetter[seatIdx]}`;
+    const isSelected = selectedSeats[row - 1] && selectedSeats[row - 1][seatIdx - 1];
+    const isDataPresent = seatKey in data;
+    const isEligibleClass = (type === 0 && row <= 5) || (type === 1 && row > 5) || type === 2;
+    const isClickable = isEligibleClass && !isDataPresent && type !== 2;
+    return (
+      <div
+        key={`${row}-${seatIdx}`}
+        title={`Seat ${horizontalSeatLetter[seatIdx]}${row} · ${seatFeeFor(seatKey)} TL`}
+        className={`${getHorizontalSeatClass(
+          row,
+          seatIdx,
+          data,
+          selectedSeats,
+          mode,
+          type
+        )} flex items-center justify-center`}
+        onClick={() => {
+          if (isClickable) onClick(row, seatIdx);
+        }}
+      >
+        {isSelected ? <PersonSilhouette /> : null}
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <img
+        src={require("../assets/airplaneFront.png")}
+        alt=""
+        className="h-28 w-auto -rotate-90 flex-shrink-0"
+      />
+      <div className="overflow-auto max-w-full">
+        <div
+          className="inline-grid gap-1 items-center"
+          style={{ gridTemplateColumns: `2rem repeat(${rows.length}, 1.75rem)` }}
+        >
+          <div />
+          {rows.map((row) => (
+            <div key={`h-${row}`} className="text-center text-xs text-gray-500">
+              {row}
+            </div>
+          ))}
+
+          {leftLetters.map((seatIdx) => (
+            <React.Fragment key={seatIdx}>
+              <div className="text-xs text-right pr-1 text-gray-500">
+                {horizontalSeatLetter[seatIdx]}
+              </div>
+              {rows.map((row) => seatCell(row, seatIdx))}
+            </React.Fragment>
+          ))}
+
+          <div className="h-3" />
+          {rows.map((row) => (
+            <div key={`gap-${row}`} className="h-3" />
+          ))}
+
+          {rightLetters.map((seatIdx) => (
+            <React.Fragment key={seatIdx}>
+              <div className="text-xs text-right pr-1 text-gray-500">
+                {horizontalSeatLetter[seatIdx]}
+              </div>
+              {rows.map((row) => seatCell(row, seatIdx))}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <img
+        src={require("../assets/airplaneBack.png")}
+        alt=""
+        className="h-28 w-auto -rotate-90 flex-shrink-0"
+      />
+    </div>
+  );
+}
+
+function Plane({ version, onSeatSelect, selectedFlightId, orientation = "vertical" }) {
   const labelsLeft = ["A", "B", "C"];
   const labelsRight = ["D", "E", "F"];
   const seatsLeft = [1, 2, 3];
@@ -311,6 +430,39 @@ function Plane({version, onSeatSelect, selectedFlightId }) {
     setSelectedSeats(newSeats);
   }
 
+  }
+
+  if (orientation === "horizontal") {
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <HorizontalCabin
+          rows={rows}
+          data={seatTable}
+          selectedSeats={selectedSeats}
+          mode={mode}
+          type={type}
+          onClick={handleClick}
+        />
+        <div className="flex flex-wrap gap-4 text-sm justify-center">
+          <span className="flex items-center gap-2">
+            <span className="w-4 h-4 rounded bg-primary inline-block" /> Business
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-4 h-4 rounded bg-gray-500 inline-block" /> Economy
+          </span>
+          {mode === 1 && (
+            <span className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-secondary inline-block" /> Selected
+            </span>
+          )}
+          {mode === 1 && (
+            <span className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-red-500 inline-block" /> Taken
+            </span>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -184,3 +184,53 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   promise rejection value, so the outer `catch` tried to send a second
   response for the same request. Fixed by rejecting with the actual
   `err` and letting the single outer `catch` respond.
+
+## 2026-08-09 - Fix hardcoded seat price + layout complaints
+
+- `Plane.jsx`'s seat-hover tooltip showed a hardcoded "Price: 100TL"
+  for every seat, left over from before the dynamic pricing work — so
+  every seat looked like it cost the same regardless of window/aisle/
+  middle/exit-row. Now computed live via `seatFeeFor()` from
+  `utils/pricing.js`, matching what's actually charged.
+- Capped the seat map card's height (`max-h-[520px] overflow-y-auto`)
+  so a 30-40 row plane no longer stretches the whole page — it scrolls
+  inside its own card instead, staying proportional to the details
+  card next to it.
+- Tightened the outer panel from `container` (very wide on large
+  screens) to `max-w-6xl`, removing the large empty gap that showed up
+  before a seat-selection mode was chosen and only one card was on screen.
+
+## 2026-08-09 - Modal seat picker, horizontal cabin, and realistic seed data
+
+- Replaced the inline seat map with a full-screen modal (blurred
+  backdrop, portalled to `document.body` to avoid the same
+  containing-block issue fixed earlier for other modals): "Pick my
+  seat" now opens it, with a close button and a "Submit Selection"
+  button that's disabled until a seat is actually chosen.
+- Added a horizontal cabin layout (`Plane.jsx`, `orientation="horizontal"`,
+  opt-in so `AllViews.jsx`'s existing vertical usage is unaffected) so
+  the whole plane fits on one screen instead of a tall scrolling column.
+  Includes the nose/tail artwork (rotated to match) and a live "Seat
+  12A · extra fee: 150 TL" readout in the modal as soon as a seat is
+  picked, instead of only seeing the price after closing the modal.
+- Fixed a real selection bug: clicking a business-cabin seat while
+  Economy was selected (or vice versa) still selected it — the click
+  handler didn't check class eligibility, only the styling did.
+- Selected seats show a plain SVG person silhouette (no emoji, and
+  only on the seat you picked — taken seats stay a plain red square).
+- Seeded a handful of realistic "taken" seats (fake demo passengers +
+  matching Mongo/MySQL rows) onto otherwise-empty flights so the seat
+  map isn't completely blank. Skips any flight that already has a real
+  booking so it can never double-book or corrupt real test data.
+- Found and cleaned up leftover corruption from the pre-fix crash bug:
+  failed booking attempts had left phantom seat entries in MongoDB
+  (the Mongo write happens before the MySQL write in `bookTicket.js`,
+  so a MySQL failure left an orphaned Mongo-only "booking") on the
+  flight used for testing.
+- Price Summary now sits beside the cabin-class card (not centered
+  below), vertically centered against it; fixed the summary card
+  spilling outside the frosted panel at some widths.
+- Booking no longer waits on an artificial delay before navigating —
+  the Submit button shows "Processing your reservation..." during the
+  actual API call, then navigates to the dashboard immediately, where
+  the success toast now shows instead.

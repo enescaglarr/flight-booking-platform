@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import FlightInfoCard from "../components/FlightInfoCard";
@@ -14,6 +14,7 @@ import dashboardBackground from "../assets/dashboard-background.jpg";
 
 function UserDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
   const flightDropdownRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const userName = localStorage.getItem("userName");
@@ -65,6 +66,13 @@ function UserDashboard() {
       console.error("Failed to fetch flights:", error);
     }
   };
+
+  useEffect(() => {
+    if (location.state?.bookingSuccessMessage) {
+      toast.success(location.state.bookingSuccessMessage, { autoClose: 5000 });
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, []);
 
   useEffect(() => {
     const authToken = localStorage.getItem("authToken");
