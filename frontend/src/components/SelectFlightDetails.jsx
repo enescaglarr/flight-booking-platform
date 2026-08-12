@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import { baseFareFor, BAGGAGE_FEE_PER_BAG, MAX_EXTRA_BAGGAGE } from "../utils/pricing";
 
 function ChoiceCard({ selected, disabled, onClick, title, subtitle, price }) {
@@ -38,10 +37,6 @@ function SectionLabel({ children }) {
 function SelectFlightDetails({
   flightClass,
   setFlightClass,
-  hasYoungChild,
-  setHasYoungChild,
-  childDetails,
-  setChildDetails,
   selectSeat,
   setSelectSeat,
   onPickSeat,
@@ -50,17 +45,6 @@ function SelectFlightDetails({
   distance,
   selectedSeat,
 }) {
-  const [showChildDetails, setShowChildDetails] = useState(false);
-
-  const handleChildCheckboxChange = (e) => {
-    setHasYoungChild(e.target.checked);
-    setShowChildDetails(e.target.checked);
-  };
-
-  const handleChildDetailsChange = (e) => {
-    setChildDetails({ ...childDetails, [e.target.name]: e.target.value });
-  };
-
   const economyFare = baseFareFor(distance, false);
   const businessFare = baseFareFor(distance, true);
 
@@ -159,30 +143,6 @@ function SelectFlightDetails({
           {BAGGAGE_FEE_PER_BAG} TL per extra bag, up to {MAX_EXTRA_BAGGAGE} per
           passenger.
         </p>
-      </div>
-
-      <div className="bg-gray-50 rounded-xl p-3">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            className="checkbox checkbox-primary checkbox-sm"
-            checked={hasYoungChild}
-            onChange={handleChildCheckboxChange}
-          />
-          <span className="text-gray-700 text-sm">
-            Traveling with a child under 2?
-          </span>
-        </label>
-        {showChildDetails && (
-          <input
-            type="text"
-            placeholder="Child's ID"
-            className="input input-bordered input-sm w-full mt-2 bg-white"
-            name="id"
-            value={childDetails.id}
-            onChange={handleChildDetailsChange}
-          />
-        )}
       </div>
     </div>
   );

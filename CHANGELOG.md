@@ -234,3 +234,36 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   the Submit button shows "Processing your reservation..." during the
   actual API call, then navigates to the dashboard immediately, where
   the success toast now shows instead.
+
+## 2026-08-12 - AllViews redesign, cancel-flight bug fix, drop child/parent booking
+
+- Redesigned `AllViews.jsx` ("See Details" from a flight card) to match
+  the rest of the app: background photo + frosted panel, consistent
+  button styling (active/inactive toggle for the view tabs, red "Back
+  to Dashboard", green "Export").
+- Backend now seeds demo pilots and cabin crew, assigned to every
+  flight, so Tabular/Extended View actually has crew/pilot rows —
+  previously both tables were empty since nothing populated them.
+  Extended View now defaults to "All" (passengers + crew + pilots
+  stacked) instead of silently defaulting to passengers-only.
+- Switched "Plane View" to the horizontal cabin orientation so it fits
+  without vertical scrolling, fixed the nose/tail artwork spilling
+  outside the card (the outer `items-center` was centering content
+  wider than its container, overflowing symmetrically on both sides),
+  softened the harsh solid-black "Empty" seat color to a light
+  neutral, and restored the passenger-name-on-hover tooltip that the
+  horizontal rewrite had dropped.
+- Fixed a real bug in `cancelFlight.js`: an undefined `connection`
+  variable reference, and — the likely cause of "cancelling a flight
+  made other previous flights disappear until reload" — the response
+  was sent back to the client before the MongoDB writes (removing the
+  flight from the passenger's list) had actually finished, so the
+  immediate re-fetch could read stale data. Rewrote it with proper
+  `await`s and a single response, and fixed a `$pull` that could never
+  have matched (querying an array-of-arrays field with `$in` doesn't
+  match on the inner arrays) by filtering and writing back instead.
+- Removed the "traveling with a child under 2" step from the booking
+  flow and the Parent1/Parent2 columns from the Extended View
+  passenger table, per request — simplified `bookTicket.js` to drop
+  the affiliated-passenger/child-seat branch it fed, since nothing
+  sends that data anymore.

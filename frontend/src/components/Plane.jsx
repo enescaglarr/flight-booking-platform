@@ -63,27 +63,25 @@ const Seats = ({
     const seatKey = `${row}${seatMap[seat]}`;
     const isDataPresent = seatKey in data; // Check if the seat is taken
     const isSelected = selectedSeats[seat - 1]; // Check if the seat is selected
+    const baseColor = row <= 5 ? "bg-primary" : "bg-gray-500";
     let classes = "size-7 rounded-md ";
 
-    // Determine base color based on row number
-
-    if (type === 0 && row <= 5) {
-      classes += isDataPresent
-        ? " bg-red-500"
-        : isSelected
-        ? " bg-secondary"
-        : " cursor-pointer group-hover:bg-secondary";
-    } else if (type === 1 && row > 5) {
-      classes += isDataPresent
-        ? " bg-red-500"
-        : isSelected
-        ? " bg-secondary"
-        : " cursor-pointer group-hover:bg-secondary";
-    } else if (type === 2) {
-      classes += isDataPresent ? "" : " bg-slate-950";
+    if (type === 2) {
+      // Read-only "view" mode: empty seats get a light neutral instead of the
+      // harsh solid-black that used to dominate a mostly-empty plane.
+      classes += isDataPresent ? baseColor : "bg-gray-100 border border-gray-300";
+      return classes;
     }
 
-    classes += ` bg-${row <= 5 ? "primary" : "gray-500"}`;
+    if ((type === 0 && row <= 5) || (type === 1 && row > 5)) {
+      classes += isDataPresent
+        ? "bg-red-500"
+        : isSelected
+        ? "bg-secondary"
+        : `cursor-pointer group-hover:bg-secondary ${baseColor}`;
+    } else {
+      classes += baseColor;
+    }
 
     return classes;
   }
@@ -263,23 +261,25 @@ function getHorizontalSeatClass(row, seatIdx, data, selectedSeats, mode, type) {
   const seatKey = `${row}${horizontalSeatLetter[seatIdx]}`;
   const isDataPresent = seatKey in data;
   const isSelected = selectedSeats[row - 1] && selectedSeats[row - 1][seatIdx - 1];
+  const baseColor = row <= 5 ? "bg-primary" : "bg-gray-500";
   let classes = "w-6 h-6 rounded-md ";
-  if (type === 0 && row <= 5) {
-    classes += isDataPresent
-      ? " bg-red-500"
-      : isSelected
-      ? " bg-secondary"
-      : " cursor-pointer hover:bg-secondary/70";
-  } else if (type === 1 && row > 5) {
-    classes += isDataPresent
-      ? " bg-red-500"
-      : isSelected
-      ? " bg-secondary"
-      : " cursor-pointer hover:bg-secondary/70";
-  } else if (type === 2) {
-    classes += isDataPresent ? "" : " bg-slate-950";
+
+  if (type === 2) {
+    // Read-only "view" mode: empty seats get a light neutral instead of the
+    // harsh solid-black that used to dominate a mostly-empty plane.
+    classes += isDataPresent ? baseColor : "bg-gray-100 border border-gray-300";
+    return classes;
   }
-  classes += row <= 5 ? " bg-primary" : " bg-gray-500";
+
+  if ((type === 0 && row <= 5) || (type === 1 && row > 5)) {
+    classes += isDataPresent
+      ? "bg-red-500"
+      : isSelected
+      ? "bg-secondary"
+      : `cursor-pointer hover:bg-secondary/70 ${baseColor}`;
+  } else {
+    classes += baseColor;
+  }
   return classes;
 }
 
@@ -299,13 +299,22 @@ function HorizontalCabin({ rows, data, selectedSeats, mode, type, onClick }) {
   const seatCell = (row, seatIdx) => {
     const seatKey = `${row}${horizontalSeatLetter[seatIdx]}`;
     const isSelected = selectedSeats[row - 1] && selectedSeats[row - 1][seatIdx - 1];
+    const passengerInfo = data[seatKey];
     const isDataPresent = seatKey in data;
     const isEligibleClass = (type === 0 && row <= 5) || (type === 1 && row > 5) || type === 2;
     const isClickable = isEligibleClass && !isDataPresent && type !== 2;
+    const seatLabel = `Seat ${horizontalSeatLetter[seatIdx]}${row}`;
+    const title = passengerInfo
+      ? `${seatLabel} - ${passengerInfo.parentName || passengerInfo.passengerName}${
+          (passengerInfo.parentAge || passengerInfo.passengerAge)
+            ? ` (${passengerInfo.parentAge || passengerInfo.passengerAge})`
+            : ""
+        }${passengerInfo.parentName ? ` + child ${passengerInfo.passengerName}` : ""}`
+      : `${seatLabel} · ${seatFeeFor(seatKey)} TL`;
     return (
       <div
         key={`${row}-${seatIdx}`}
-        title={`Seat ${horizontalSeatLetter[seatIdx]}${row} · ${seatFeeFor(seatKey)} TL`}
+        title={title}
         className={`${getHorizontalSeatClass(
           row,
           seatIdx,
@@ -325,11 +334,13 @@ function HorizontalCabin({ rows, data, selectedSeats, mode, type, onClick }) {
 
   return (
     <div className="flex items-center gap-2">
-      <img
-        src={require("../assets/airplaneFront.png")}
-        alt=""
-        className="h-28 w-auto -rotate-90 flex-shrink-0"
-      />
+      <div className="w-16 h-16 flex items-center justify-center flex-shrink-0 overflow-visible">
+        <img
+          src={require("../assets/airplaneFront.png")}
+          alt=""
+          className="max-h-16 max-w-16 -rotate-90"
+        />
+      </div>
       <div className="overflow-auto max-w-full">
         <div
           className="inline-grid gap-1 items-center"
@@ -366,11 +377,13 @@ function HorizontalCabin({ rows, data, selectedSeats, mode, type, onClick }) {
           ))}
         </div>
       </div>
-      <img
-        src={require("../assets/airplaneBack.png")}
-        alt=""
-        className="h-28 w-auto -rotate-90 flex-shrink-0"
-      />
+      <div className="w-16 h-16 flex items-center justify-center flex-shrink-0 overflow-visible">
+        <img
+          src={require("../assets/airplaneBack.png")}
+          alt=""
+          className="max-h-16 max-w-16 -rotate-90"
+        />
+      </div>
     </div>
   );
 }
@@ -434,7 +447,7 @@ function Plane({ version, onSeatSelect, selectedFlightId, orientation = "vertica
 
   if (orientation === "horizontal") {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-start gap-4">
         <HorizontalCabin
           rows={rows}
           data={seatTable}
@@ -504,7 +517,7 @@ function Plane({ version, onSeatSelect, selectedFlightId, orientation = "vertica
           </div>
           {mode === 0 && (
             <div className="flex m-2">
-              <div className="size-7 bg-slate-950 rounded-md"></div>
+              <div className="size-7 bg-gray-100 border border-gray-300 rounded-md"></div>
               <p className="ml-2">Empty</p>
             </div>
           )}

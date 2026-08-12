@@ -1,16 +1,16 @@
 import { getExtendedView, getTabularView } from "../api/fetch";
 import { useEffect, useState } from "react";
 import TableView from "../components/TableView";
-import Header from "../components/Header";
 import Plane from "../components/Plane";
 import { useNavigate, useLocation } from "react-router-dom";
+import dashboardBackground from "../assets/dashboard-background.jpg";
 
 function AllViews() {
   const [tabular, setTabular] = useState([]);
   const [extendedPilot, setExtendedPilot] = useState([]);
   const [extendedCrew, setExtendedCrew] = useState([]);
   const [extendedPassenger, setExtendedPassenger] = useState([]);
-  const [extendedView, setExtendedView] = useState([]);
+  const [extendedType, setExtendedType] = useState("all");
   const [view, setView] = useState("tabular");
   const userRole = localStorage.getItem("userRole");
   const location = useLocation();
@@ -50,19 +50,23 @@ function AllViews() {
     "Age",
     "Gender",
     "Nationality",
-    "Parent1",
-    "Parent2",
   ];
+  // Backend still returns Parent1/Parent2 in each row; trim them here since
+  // we no longer display or collect that data.
+  const trimPassengerRows = (rows) => rows.map((row) => row.slice(0, 6));
+
+  const goToDashboard = () => {
+    if (userRole === "admin") {
+      navigate("/admin");
+    } else {
+      navigate("/user-dashboard", { state: { role: userRole } });
+    }
+  };
 
   useEffect(() => {
 
     if (!planeID) {
-      if (userRole === "admin") {
-        navigate("/admin");
-      }
-      else {
-        navigate("/user-dashboard", { state: { role: userRole } });
-      }
+      goToDashboard();
     }
     else {
       async function fetchAllViews() {
@@ -100,19 +104,10 @@ function AllViews() {
 
   function viewHandler(type) {
     setView(type);
-    if (type === "extended") {
-      setExtendedView([extendedRowPassenger, extendedPassenger]);
-    }
   }
 
   function extendedHandler(type) {
-    if (type === "passenger") {
-      setExtendedView([extendedRowPassenger, extendedPassenger]);
-    } else if (type === "crew") {
-      setExtendedView([extendedRowCrew, extendedCrew]);
-    } else {
-      setExtendedView([extendedRowPilot, extendedPilot]);
-    }
+    setExtendedType(type);
   }
 
   function downloadJSON(jsonData, filename = 'array.json') {
@@ -126,94 +121,150 @@ function AllViews() {
     document.body.removeChild(a);
   }
 
-  function arraysEqual(a, b) {
-    if (a === b) return true;
-    if (a == null || b == null) return false;
-    if (a.length !== b.length) return false;
-
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) return false;
-    }
-    return true;
-  }
-
-
   function exportDownload() {
-    if (arraysEqual(extendedView[0], extendedRowPassenger) && arraysEqual(extendedView[1], extendedPassenger)) {
-      const passengerJson = JSON.stringify(extendedPassenger);
-      downloadJSON(passengerJson);
+    if (extendedType === "crew") {
+      downloadJSON(JSON.stringify(extendedCrew));
+    } else if (extendedType === "pilot") {
+      downloadJSON(JSON.stringify(extendedPilot));
+    } else if (extendedType === "passenger") {
+      downloadJSON(JSON.stringify(extendedPassenger));
+    } else {
+      downloadJSON(
+        JSON.stringify({
+          passengers: extendedPassenger,
+          crew: extendedCrew,
+          pilots: extendedPilot,
+        })
+      );
     }
-    else if (arraysEqual(extendedView[0], extendedRowCrew) && arraysEqual(extendedView[1], extendedCrew)) {
-      const crewJson = JSON.stringify(extendedCrew);
-      downloadJSON(crewJson);
-    }
-    else if (arraysEqual(extendedView[0], extendedRowPilot) && arraysEqual(extendedView[1], extendedPilot)) {
-      const pilotJson = JSON.stringify(extendedPilot);
-      downloadJSON(pilotJson);
-    }
-
-
   }
+
+  const tabButtonClass = (isActive) =>
+    `btn ${
+      isActive
+        ? "btn-primary text-white border-none"
+        : "btn-outline btn-primary bg-white"
+    }`;
 
   return (
-    <>
-      <Header />
-      <div className="flex justify-between ">
-        <div className="flex gap-2 m-2">
-          <div
-            onClick={() => viewHandler("tabular")}
-            className="btn btn-accent"
+    <div
+      className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed py-4"
+      style={{ backgroundImage: `url(${dashboardBackground})` }}
+    >
+      <div className="max-w-6xl mx-auto p-6 bg-white/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/40">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-bold text-gray-800">Flight Manifest</h2>
+          <button
+            className="btn btn-sm btn-error text-white border-none"
+            onClick={goToDashboard}
           >
-            Tabular View
-          </div>
-          <div
-            onClick={() => viewHandler("extended")}
-            className="btn btn-accent"
-          >
-            Extended View
-          </div>
-          <div onClick={() => viewHandler("plane")} className="btn btn-accent">
-            Plane View
-          </div>
-          <div onClick={() => navigate("/user-dashboard", { state: { role: userRole } })} className="btn">Main Page</div>
-
+            Back to Dashboard
+          </button>
         </div>
-        {view === "extended" && (
-          <div className="flex">
-            <div onClick={() => exportDownload()} className="btn m-2">
-              Export
-            </div>
-            <div className="dropdown dropdown-left dropdown-end m-1">
-              <div tabIndex={0} role="button" className="btn m-1">
-                Person Type
-              </div>
-              <ul
-                tabIndex={0}
-                className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52"
-              >
-                <li>
-                  <p onClick={() => extendedHandler("passenger")}>Passenger</p>
-                </li>
-                <li>
-                  <p onClick={() => extendedHandler("crew")}>Crew</p>
-                </li>
-                <li>
-                  <p onClick={() => extendedHandler("pilot")}>Pilot</p>
-                </li>
-              </ul>
-            </div>
-          </div>
-        )}
-      </div>
 
-      {view === "tabular" && <TableView row={tabularRows} col={tabular} />}
-      {view === "extended" && (
-        <TableView row={extendedView[0]} col={extendedView[1]} />
-      )}
-      {view === "plane" && (
-        <Plane version={"view"} selectedFlightId={planeID} />
-      )}
-    </>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <div className="flex gap-2">
+            <button
+              onClick={() => viewHandler("tabular")}
+              className={tabButtonClass(view === "tabular")}
+            >
+              Tabular View
+            </button>
+            <button
+              onClick={() => viewHandler("extended")}
+              className={tabButtonClass(view === "extended")}
+            >
+              Extended View
+            </button>
+            <button
+              onClick={() => viewHandler("plane")}
+              className={tabButtonClass(view === "plane")}
+            >
+              Plane View
+            </button>
+          </div>
+
+          {view === "extended" && (
+            <div className="flex gap-2 items-center">
+              <button
+                className={tabButtonClass(extendedType === "all")}
+                onClick={() => extendedHandler("all")}
+              >
+                All
+              </button>
+              <button
+                className={tabButtonClass(extendedType === "passenger")}
+                onClick={() => extendedHandler("passenger")}
+              >
+                Passengers
+              </button>
+              <button
+                className={tabButtonClass(extendedType === "crew")}
+                onClick={() => extendedHandler("crew")}
+              >
+                Cabin Crew
+              </button>
+              <button
+                className={tabButtonClass(extendedType === "pilot")}
+                onClick={() => extendedHandler("pilot")}
+              >
+                Pilots
+              </button>
+              <button
+                className="btn btn-secondary text-white border-none"
+                onClick={() => exportDownload()}
+              >
+                Export
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-xl p-5">
+          {view === "tabular" && <TableView row={tabularRows} col={tabular} />}
+          {view === "extended" && extendedType === "all" && (
+            <div className="flex flex-col gap-6">
+              <div>
+                <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  Passengers
+                </p>
+                <TableView row={extendedRowPassenger} col={trimPassengerRows(extendedPassenger)} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  Cabin Crew
+                </p>
+                <TableView row={extendedRowCrew} col={extendedCrew} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  Pilots
+                </p>
+                <TableView row={extendedRowPilot} col={extendedPilot} />
+              </div>
+            </div>
+          )}
+          {view === "extended" && extendedType === "passenger" && (
+            <TableView row={extendedRowPassenger} col={trimPassengerRows(extendedPassenger)} />
+          )}
+          {view === "extended" && extendedType === "crew" && (
+            <TableView row={extendedRowCrew} col={extendedCrew} />
+          )}
+          {view === "extended" && extendedType === "pilot" && (
+            <TableView row={extendedRowPilot} col={extendedPilot} />
+          )}
+          {view === "plane" && (
+            <div className="w-full overflow-x-auto">
+              <Plane
+                version={"view"}
+                selectedFlightId={planeID}
+                orientation="horizontal"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

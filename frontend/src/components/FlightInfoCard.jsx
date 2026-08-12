@@ -9,7 +9,7 @@ function FlightInfoCard({ date, time, route, onCancel, onSeeDetails, userRole })
         <p>{route}</p>
         {userRole === "passenger" && (
           <button
-            className="btn btn-error btn-xs absolute top-2 right-2"
+            className="btn btn-error text-white btn-xs absolute top-2 right-2"
             onClick={onCancel}
           >
             Cancel
@@ -18,7 +18,7 @@ function FlightInfoCard({ date, time, route, onCancel, onSeeDetails, userRole })
       </div>
       <div className="card-actions justify-center pb-4">
         <button
-          className="btn btn-xs bg-melon hover:bg-melon-dark"
+          className="btn btn-xs btn-primary text-white border-none"
           onClick={onSeeDetails}
         >
           See Details

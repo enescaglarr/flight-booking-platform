@@ -14,10 +14,6 @@ function BookFlightDetails() {
   const navigate = useNavigate();
 
   const [flightClass, setFlightClass] = useState("");
-  let [hasYoungChild, setHasYoungChild] = useState(false);
-  let [childDetails, setChildDetails] = useState({
-    id: "",
-  });
   const [selectSeat, setSelectSeat] = useState(false);
   const [selectedSeat, setSelectedSeat] = useState(null);
   const [extraBaggage, setExtraBaggage] = useState(0);
@@ -75,8 +71,6 @@ function BookFlightDetails() {
   const handleSubmit = async () => {
     console.log({
       FlightClass: flightClass,
-      HasYoungChild: hasYoungChild,
-      ChildDetails: childDetails,
       SelectSeat: selectSeat,
       SelectedSeat: selectedSeat,
     });
@@ -90,13 +84,6 @@ function BookFlightDetails() {
 
     if (selectSeat && !selectedSeat) {
       toast.error("Please select a seat to proceed.", { autoClose: 5000 });
-      return;
-    }
-
-    if (hasYoungChild && !childDetails.id) {
-      toast.error("Please enter the child's ID to proceed.", {
-        autoClose: 5000,
-      });
       return;
     }
 
@@ -119,19 +106,12 @@ function BookFlightDetails() {
 
     const authToken = localStorage.getItem("authToken");
 
-    if (!hasYoungChild) {
-      hasYoungChild = null;
-      childDetails.id = null;
-    }
-
     setIsSubmitting(true);
     try {
       const response = await bookTicket(
         authToken,
         flightId,
         selectedSeat,
-        hasYoungChild,
-        childDetails.id,
         flightClass === "business",
         extraBaggage
       );
@@ -179,10 +159,6 @@ function BookFlightDetails() {
         <SelectFlightDetails
           flightClass={flightClass}
           setFlightClass={setFlightClass}
-          hasYoungChild={hasYoungChild}
-          setHasYoungChild={setHasYoungChild}
-          childDetails={childDetails}
-          setChildDetails={setChildDetails}
           selectSeat={selectSeat}
           setSelectSeat={setSelectSeat}
           onPickSeat={handleOpenSeatMap}
@@ -267,7 +243,7 @@ function BookFlightDetails() {
               <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4 text-center">
                 Select Your Seat
               </p>
-              <div className="flex-1 flex items-center justify-center overflow-auto">
+              <div className="flex-1 flex items-center overflow-auto">
                 <Plane
                   orientation="horizontal"
                   version={flightClass}

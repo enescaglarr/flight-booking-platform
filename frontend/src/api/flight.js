@@ -4,8 +4,6 @@ const bookTicket = async (
   token,
   flightId,
   seatInfo = null,
-  affPassExists = null,
-  affiliatedPassengerId = null,
   isBusiness = null,
   extraBaggage = 0
 ) => {
@@ -15,8 +13,6 @@ const bookTicket = async (
       {
         flightId,
         seatInfo,
-        affPassExists,
-        affiliatedPassengerId,
         isBusiness,
         extraBaggage,
       },

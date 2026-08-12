@@ -6,6 +6,8 @@ const { locationTable } = require("../Models/Location");
 const { planeTable } = require("../Models/Plane");
 const { flightTable } = require("../Models/Flight");
 const { passengerTable } = require("../Models/Passenger");
+const { pilotTable } = require("../Models/Pilot");
+const { crewTable } = require("../Models/CabinCrew");
 const { connectToDatabase } = require("../DatabaseConnection/sql-connection");
 
 const AIRPORTS = [
@@ -51,6 +53,24 @@ const DEMO_PASSENGERS = [
 // Rows chosen to fit every seeded plane (smallest has 20 rows): a couple of
 // business seats (rows 1-5) and a spread of economy seats.
 const TAKEN_SEAT_NUMBERS = ["3A", "3D", "7B", "10C", "10D", "14F", "18A"];
+
+// Demo pilots and cabin crew, assigned to every flight (see seedFlightCrewAssignments)
+// so "Extended View" / "Tabular View" always has crew/pilot rows to show.
+const PILOTS = [
+  { personel_id: "P-00001", name: "Ali Demir", age: 45, gender: "M", nationality: "Turkish", veh_rest: 4, email: "ali.demir@suflight.test", sen_level: "S", max_range: 28000 },
+  { personel_id: "P-00002", name: "Zeynep Aydin", age: 42, gender: "F", nationality: "Turkish", veh_rest: 4, email: "zeynep.aydin@suflight.test", sen_level: "S", max_range: 26000 },
+  { personel_id: "P-00003", name: "David Miller", age: 34, gender: "M", nationality: "British", veh_rest: 3, email: "david.miller@suflight.test", sen_level: "J", max_range: 18000 },
+  { personel_id: "P-00004", name: "Laura Chen", age: 31, gender: "F", nationality: "American", veh_rest: 3, email: "laura.chen@suflight.test", sen_level: "J", max_range: 17000 },
+];
+
+const CABIN_CREW = [
+  { personel_id: "C-00001", name: "Elif Sahin", age: 29, gender: "F", nationality: "Turkish", veh_rest: 4, email: "elif.sahin@suflight.test", att_type: "S" },
+  { personel_id: "C-00002", name: "Marco Rossi", age: 33, gender: "M", nationality: "Italian", veh_rest: 4, email: "marco.rossi@suflight.test", att_type: "S" },
+  { personel_id: "C-00003", name: "Nina Petrova", age: 26, gender: "F", nationality: "Russian", veh_rest: 3, email: "nina.petrova@suflight.test", att_type: "J" },
+  { personel_id: "C-00004", name: "Tom Becker", age: 27, gender: "M", nationality: "German", veh_rest: 3, email: "tom.becker@suflight.test", att_type: "J" },
+  { personel_id: "C-00005", name: "Isabelle Laurent", age: 38, gender: "F", nationality: "French", veh_rest: 4, email: "isabelle.laurent@suflight.test", att_type: "C" },
+  { personel_id: "C-00006", name: "Hiro Tanaka", age: 30, gender: "M", nationality: "Japanese", veh_rest: 3, email: "hiro.tanaka@suflight.test", att_type: "J" },
+];
 
 function formatDateTime(date) {
   return date.toISOString().slice(0, 19).replace("T", " ");
@@ -183,6 +203,102 @@ async function seedTakenSeats(flights, connection) {
   }
 }
 
+async function seedPersonnelMongo() {
+  for (const p of PILOTS) {
+    await pilotTable.updateOne(
+      { pilotID: p.personel_id },
+      {
+        $setOnInsert: {
+          pilotID: p.personel_id,
+          name: p.name,
+          age: p.age,
+          gender: p.gender,
+          nationality: p.nationality,
+          sen_level: p.sen_level,
+          veh_rest: p.veh_rest,
+          maxRange: p.max_range,
+          email: p.email,
+          knownLanguages: [],
+          flights: [],
+          firebase_id: null,
+        },
+      },
+      { upsert: true }
+    );
+  }
+  for (const c of CABIN_CREW) {
+    await crewTable.updateOne(
+      { crewID: c.personel_id },
+      {
+        $setOnInsert: {
+          crewID: c.personel_id,
+          name: c.name,
+          age: c.age,
+          gender: c.gender,
+          nationality: c.nationality,
+          attendant_type: c.att_type,
+          veh_rest: c.veh_rest,
+          email: c.email,
+          knownLanguages: [],
+          menu: [],
+          firebase_id: null,
+          flights: [],
+        },
+      },
+      { upsert: true }
+    );
+  }
+}
+
+async function seedPersonnelSQL(connection) {
+  for (const p of [...PILOTS, ...CABIN_CREW]) {
+    await query(
+      connection,
+      `INSERT IGNORE INTO Personels (personel_id, name, age, gender, nationality, veh_rest, email, firebase_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [p.personel_id, p.name, p.age, p.gender, p.nationality, p.veh_rest, p.email, null]
+    );
+  }
+  for (const p of PILOTS) {
+    await query(
+      connection,
+      `INSERT IGNORE INTO Pilots (personel_id, sen_level, max_range) VALUES (?, ?, ?)`,
+      [p.personel_id, p.sen_level, p.max_range]
+    );
+  }
+  for (const c of CABIN_CREW) {
+    await query(
+      connection,
+      `INSERT IGNORE INTO CabinCrew (personel_id, att_type) VALUES (?, ?)`,
+      [c.personel_id, c.att_type]
+    );
+  }
+}
+
+// Assigns 2 pilots + 4 cabin crew (rotating through the pools) to every flight.
+// FlightCrew has no real-user-data collision risk (it's pure assignment, never
+// mutated by the booking flow), so it's safe to upsert unconditionally.
+async function seedFlightCrewAssignments(flights, connection) {
+  for (let i = 0; i < flights.length; i++) {
+    const flightNumber = flights[i].flightNumber;
+    const assignedPilots = [0, 1].map(o => PILOTS[(i + o) % PILOTS.length].personel_id);
+    const assignedCrew = [0, 1, 2, 3].map(o => CABIN_CREW[(i + o) % CABIN_CREW.length].personel_id);
+
+    for (const personelId of [...assignedPilots, ...assignedCrew]) {
+      await query(
+        connection,
+        `INSERT IGNORE INTO FlightCrew (flight_id, personel_id) VALUES (?, ?)`,
+        [flightNumber, personelId]
+      );
+    }
+
+    await flightTable.updateOne(
+      { flightNumber },
+      { $set: { pilots: assignedPilots, crew: assignedCrew } }
+    );
+  }
+}
+
 function query(connection, sql, params) {
   return new Promise((resolve, reject) => {
     connection.query(sql, params, (err, results) => {
@@ -251,6 +367,7 @@ async function seedDatabase() {
     await seedLocationsMongo();
     await seedPlanesMongo();
     await seedPassengersMongo();
+    await seedPersonnelMongo();
     await seedFlightsMongo(flights);
   } catch (error) {
     console.error("Error seeding MongoDB demo data:", error);
@@ -262,8 +379,10 @@ async function seedDatabase() {
     await seedLocationsSQL(connection);
     await seedPlanesSQL(connection);
     await seedPassengersSQL(connection);
+    await seedPersonnelSQL(connection);
     await seedFlightsSQL(connection, flights);
     await seedTakenSeats(flights, connection);
+    await seedFlightCrewAssignments(flights, connection);
     console.log(`Seed data ready: ${AIRPORTS.length} airports, ${flights.length} flights over the next ${DAYS_AHEAD} days.`);
   } catch (error) {
     console.error("Error seeding MySQL demo data:", error);
