@@ -292,3 +292,14 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   Replaced with the same `createPortal`-to-`document.body` overlay
   pattern used elsewhere in the app (seat picker, add-balance modal),
   and added a loading state on the Next/Submit buttons.
+
+## 2026-08-12 - Remove stale prototype file, stop hardcoding test credentials
+
+- Removed `Backend/app.js`, a leftover early-prototype file (hardcoded
+  test data, `require`s of files that no longer exist) never wired
+  into the real server.
+- `frontend/src/tests/adminDashboardTests.py` and
+  `userDashboardTests.py` (Selenium E2E tests) had real-looking login
+  credentials hardcoded in plaintext. Moved both to required
+  environment variables (`TEST_ADMIN_EMAIL`/`TEST_ADMIN_PASSWORD`,
+  `TEST_PASSENGER_EMAIL`/`TEST_PASSENGER_PASSWORD`) instead.

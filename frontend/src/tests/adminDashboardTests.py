@@ -3,6 +3,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+import os
 import time
 
 driver = webdriver.Chrome()
@@ -10,8 +11,9 @@ driver = webdriver.Chrome()
 # Define constants
 LOGIN_URL = "http://localhost:3001"
 ADMIN_URL = "http://localhost:3001/admin"
-EMAIL = "admin@gmail.com"
-PASSWORD = "123456"
+# Set these to a real admin account on your Firebase project before running.
+EMAIL = os.environ["TEST_ADMIN_EMAIL"]
+PASSWORD = os.environ["TEST_ADMIN_PASSWORD"]
 dropdown_open = False
 
 def login_as_admin(email, password):

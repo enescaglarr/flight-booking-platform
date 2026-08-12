@@ -3,14 +3,16 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+import os
 import time
 
 # Define constants
 LOGIN_URL = "http://localhost:3001"
 DASHBOARD_URL = "http://localhost:3001/user-dashboard"
 DETAILS_URL = "http://localhost:3001/all-views"
-EMAIL = "brionna_macgyver@gmail.com"
-PASSWORD = "123456"
+# Set these to a real passenger account on your Firebase project before running.
+EMAIL = os.environ["TEST_PASSENGER_EMAIL"]
+PASSWORD = os.environ["TEST_PASSENGER_PASSWORD"]
 
 # Initialize the WebDriver
 driver = webdriver.Chrome()
