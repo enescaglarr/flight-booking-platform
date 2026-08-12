@@ -272,3 +272,15 @@ Originally built as a team project for Sabancı University's CS308 Software
 Engineering course. This repository continues from that team baseline (see
 `CHANGELOG.md`); commits from the baseline onward are Enes Çağlar's individual
 work, extending a project originally scoped as frontend/testing within the team.
+
+**Original team:**
+
+- [@damlaydin](https://github.com/damlaydin)
+- [@ecetsn](https://github.com/ecetsn)
+- [@EfeBallar](https://github.com/EfeBallar)
+- [@enescaglarr](https://github.com/enescaglarr)
+- [@goktug-aygun](https://github.com/goktug-aygun)
+- [@kayraozerk](https://github.com/kayraozerk)
+- [@mertrodop](https://github.com/mertrodop)
+- [@timurturut](https://github.com/timurturut)
+- [@yucezek](https://github.com/yucezek)
