@@ -1,11 +1,19 @@
+// Promotes a Firebase user to admin. Usage:
+//   node Backend/DataGeneration/AdminData.js <firebase-uid>
+// Find a user's Firebase UID in Firebase Console -> Authentication -> Users.
 const { connectToDatabase, executeWithConnection } = require('../DatabaseConnection/sql-connection');
 const { insertAdmin} = require('../Models/Admin');
 const { mongoose } = require("../DatabaseConnection/mongo-connection");
 
 async function insertAdminToDatabase() {
+    const fid = process.argv[2];
+    if (!fid) {
+        console.error('Usage: node Backend/DataGeneration/AdminData.js <firebase-uid>');
+        process.exit(1);
+    }
+
     const sqlConnection = await connectToDatabase();
     const adminInsertQuery = "INSERT INTO Admins (firebase_id) VALUES (?);";
-    const fid = "LEPQWvDQDmRlgnFwq8guCOvBwEG2"; // Enter the Firebase ID would like to insert into database
 
     try {
         await new Promise((resolve, reject) => {
