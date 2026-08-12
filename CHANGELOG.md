@@ -303,3 +303,20 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   credentials hardcoded in plaintext. Moved both to required
   environment variables (`TEST_ADMIN_EMAIL`/`TEST_ADMIN_PASSWORD`,
   `TEST_PASSENGER_EMAIL`/`TEST_PASSENGER_PASSWORD`) instead.
+
+## 2026-08-12 - Fix dotenv path resolution (broke a fresh clone's admin setup)
+
+- Found by actually testing the README's setup steps on a fresh
+  clone: `dotenv.config({ path: '../.env' })` in `mongo-connection.js`
+  and `sql-connection.js` resolves relative to `process.cwd()`, not
+  the file's own location — it only worked by accident when starting
+  the server from inside `Backend/`. Running `node
+  Backend/DataGeneration/AdminData.js <uid>` from the repo root (as
+  the README instructs, to promote a user to admin) has a different
+  cwd, so `DB_HOST`/`DB_NAME`/etc. all came back `undefined` and the
+  script failed. Fixed both to resolve from `__dirname` instead, so
+  it works regardless of which directory the command is run from.
+  `server.js` had the same fragile pattern (plus a typo, `'../env'`
+  missing the dot) — only silently working because
+  `mongo-connection.js` happened to populate `process.env` first;
+  fixed the same way for consistency and to remove the latent bug.

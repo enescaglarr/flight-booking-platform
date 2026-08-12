@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
-dotenv.config({ path: '../.env' });
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const options = {
   socketTimeoutMS: 30000, // Example: 30 seconds

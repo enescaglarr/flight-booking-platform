@@ -5,8 +5,9 @@ app.use(cors());
 
 const mysql = require('mysql2');
 const dotenv = require('dotenv');
+const path = require('path');
 
-dotenv.config({ path: '../env' });
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const Mongoose_Connection = require("../DatabaseConnection/mongo-connection");
 
