@@ -11,8 +11,6 @@ relational/structured data, MongoDB via Mongoose for flexible/nested documents),
 Firebase Authentication for login, and a Create React App frontend (React Router,
 Tailwind CSS + daisyUI, axios).
 
-> Replace the clone URL below with wherever you push this repo.
-
 ## Quick Start
 
 For anyone who just wants the commands — see the [Detailed Setup Guide](#detailed-setup-guide)
