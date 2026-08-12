@@ -18,6 +18,7 @@ function Admin() {
     const [flightCrew, setFlightCrew] = useState([]);
     const [locations, setLocations] = useState([]);
     const [currentEntries, setCurrentEntries] = useState([]);
+    const [filteredCount, setFilteredCount] = useState(0);
     const [entryCount, setEntryCount] = useState(50);
 
     const handleSelectChange = (option) => {
@@ -101,18 +102,13 @@ function Admin() {
     }, []);
 
     function processPassengers(fetchedPassengers) {
-        const passengerMap = new Map(fetchedPassengers.map(p => [p.passenger_id, p.name]));
         return fetchedPassengers.map(passenger => {
             const flightNumbers = Array.isArray(passenger.flights) ? passenger.flights.join(', ') : '';
-            const parent1Name = passenger.parent1 ? passengerMap.get(passenger.parent1) : "";
-            const parent2Name = passenger.parent2 ? passengerMap.get(passenger.parent2) : "";
             let status = passenger.age < 3 ? "Child" : "Adult";
-            let parentName = [parent1Name, parent2Name].filter(Boolean).join(" & ");
             return {
                 ...passenger,
                 flights: flightNumbers,
-                status,
-                parentName
+                status
             };
         });
     }
@@ -193,7 +189,6 @@ function Admin() {
                     passenger.nationality,
                     passenger.budget,
                     passenger.status,
-                    passenger.parentName,
                     passenger.email
                 ]);
                 break;
@@ -236,6 +231,7 @@ function Admin() {
                 break;
         }
 
+        setFilteredCount(rows.length);
         setCurrentEntries(rows.slice(0, entryCount));
     }, [selectedOption, flights, passengers, cabinCrew, flightCrew, locations, searchTerm, entryCount]);
 
@@ -246,7 +242,7 @@ function Admin() {
             cols = ['Flight Number', 'Destination', 'Source', 'Duration', 'Distance', 'Date & Time', 'Plane ID', 'Crew', 'Pilots', 'Shared Flight Company ID', 'Shared Flight Company Name', 'Seats Taken'];
             break;
         case 'Passenger':
-            cols = ['Passenger ID', 'Flight Numbers', 'Name', 'Age', 'Gender', 'Nationality', 'Budget', 'Status', 'Parent Name', 'Email'];
+            cols = ['Passenger ID', 'Flight Numbers', 'Name', 'Age', 'Gender', 'Nationality', 'Budget', 'Status', 'Email'];
             break;
         case 'Cabin Crew':
             cols = ['Crew ID', 'Name', 'Age', 'Gender', 'Nationality', 'Attendant Type', 'Known Languages', 'Flights', 'Menu', 'Email'];
@@ -295,7 +291,7 @@ function Admin() {
                 </div>
             </div>
             <Table rows={currentEntries} cols={cols} />
-            {currentEntries.length < flights.length && (
+            {currentEntries.length < filteredCount && (
                 <div className="flex justify-center my-4">
                     <button className="btn btn-outline btn-primary bg-white" onClick={loadMoreEntries}>Load More</button>
                 </div>

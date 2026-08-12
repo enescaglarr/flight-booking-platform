@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { getAllLocation } from '../api/fetch.jsx';
 
 const MultiSelectDropdown = ({ formFieldName, options, selectedOptions, setSelectedOptions }) => {
@@ -46,18 +47,19 @@ const MultiSelectDropdown = ({ formFieldName, options, selectedOptions, setSelec
 };
 
 const SuccessModal = ({ closeModal, flightNumber }) => {
-    return (
-        <dialog id="success_modal" className="modal" open>
-            <div className="modal-box w-11/12 max-w-2xl">
-                <h3 className="font-bold text-lg">Success</h3>
+    return createPortal(
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                <h3 className="font-bold text-lg text-gray-800">Success</h3>
                 <p className="py-4">Your flight has been successfully created</p>
                 <p className="py-2">Flight Number: {flightNumber}</p>
-                <p className='py-4'>Please refresh page to see you flight!</p>
-                <div className="modal-action">
-                    <button className="btn" onClick={closeModal}>Close</button>
+                <p className="py-4">Please refresh the page to see your flight!</p>
+                <div className="flex justify-end">
+                    <button className="btn btn-primary text-white border-none" onClick={closeModal}>Close</button>
                 </div>
             </div>
-        </dialog>
+        </div>,
+        document.body
     );
 };
 
@@ -87,6 +89,8 @@ const CreateFlightModal = ({ closeModal }) => {
     const [chefs, setChefs] = useState([]);
     const [sharedFlightCompany, setSharedFlightCompany] = useState('');
     const [enableInputs, setEnableInputs] = useState(false);
+    const [formError, setFormError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessages, setErrorMessages] = useState({
         flightSourceCountry: '',
         flightSourceCity: '',
@@ -261,15 +265,12 @@ const CreateFlightModal = ({ closeModal }) => {
         }
 
         setErrorMessages(errors);
+        setFormError('');
 
         const hasErrors = Object.values(errors).some((error) => error !== '');
 
         if (!hasErrors) {
-            console.log(`Source Airport Code: ${sourceAirport}`);
-            console.log(`Destination Airport Code: ${destinationAirport}`);
-            console.log(`Date: ${date}`);
-            console.log(`Vehicle Type: ${vehicleType}`);
-
+            setIsSubmitting(true);
             // Send the first part of the flight information to the backend
             fetch('http://localhost:3000/flight/first/', {
                 method: 'POST',
@@ -284,10 +285,11 @@ const CreateFlightModal = ({ closeModal }) => {
 
                 }),
             })
-                .then(response => response.json())
-                .then(data => {
-                    console.log('Flight first part data:', data);
-
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || data.message || 'Could not create flight for these conditions.');
+                    }
                     if (!data.pilots || !data.crews) {
                         throw new Error('Incomplete data from server');
                     }
@@ -319,13 +321,16 @@ const CreateFlightModal = ({ closeModal }) => {
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                });
+                    setFormError(error.message);
+                })
+                .finally(() => setIsSubmitting(false));
         } else {
             console.log("Form has errors. Please fix them before proceeding.");
         }
     };
 
     const handleBack = () => {
+        setFormError('');
         setCurrentStep(1);
     };
 
@@ -396,17 +401,13 @@ const CreateFlightModal = ({ closeModal }) => {
         }
 
         setErrorMessages(errors);
+        setFormError('');
 
         const hasErrors = Object.values(errors).some((error) => error !== '');
 
         if (!hasErrors) {
-            console.log("Confirmed!");
-
             const selectedPilots = [...seniorPilots, ...juniorPilots, ...traineePilots].map(pilot => pilot.split(' ')[0]);
             const selectedAttendants = [...seniorAttendants, ...juniorAttendants, ...chefs].map(attendant => attendant.split(' ')[0]);
-
-            console.log('Selected Pilots:', selectedPilots);
-            console.log('Selected Attendants:', selectedAttendants);
 
             let sharedFlightCompanyName = null;
             let sharedFlightCompanyCode = null;
@@ -417,25 +418,10 @@ const CreateFlightModal = ({ closeModal }) => {
                     const [code, name] = selectedCompany;
                     sharedFlightCompanyName = name;
                     sharedFlightCompanyCode = code;
-                    console.log('Shared Flight Company:', name);
-                    console.log('Shared Flight Company Code:', code);
                 }
-            } else {
-                console.log('Shared Flight Company:', null);
-                console.log('Shared Flight Company Code:', null);
             }
 
-
-            console.log('Flight ID: ', flightDetails.flightID);
-            console.log('Distance: ', flightDetails.distance);
-            console.log('Duration: ', flightDetails.duration);
-            console.log('Source: ', sourceAirport.split('(')[1].split(')')[0]);
-            console.log('Destination: ', destinationAirport.split('(')[1].split(')')[0]);
-            console.log('Date: ', new Date(date).toISOString());
-            console.log('Vehicle type: ', parseInt(vehicleType.replace('level', '')));
-            console.log('Plane ID:', flightDetails.plane_id);
-
-
+            setIsSubmitting(true);
             // Send the second part of the flight information to the backend
             fetch('http://localhost:3000/flight/second/', {
                 method: 'POST',
@@ -457,14 +443,18 @@ const CreateFlightModal = ({ closeModal }) => {
                     planeID: flightDetails.plane_id
                 }),
             })
-                .then(response => response.json())
-                .then(data => {
-                    console.log('Flight second part data:', data);
-                    setShowSuccessModal(true, flightDetails.flightID);
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || data.message || 'Could not finalize flight creation.');
+                    }
+                    setShowSuccessModal(true);
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                });
+                    setFormError(error.message);
+                })
+                .finally(() => setIsSubmitting(false));
         } else {
             console.log("Form has errors. Please fix them before proceeding.");
         }
@@ -477,16 +467,25 @@ const CreateFlightModal = ({ closeModal }) => {
 
     return (
         <>
-            <dialog id="create_flight_modal" className="modal" open>
-                <div className="modal-box w-11/12 max-w-5xl">
+            {createPortal(
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                    onClick={closeModal}
+                >
+                <div
+                    id="create_flight_modal"
+                    className="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6"
+                    onClick={(e) => e.stopPropagation()}
+                >
                     <div className="flex justify-between items-center">
-                        <h3 className="font-bold text-lg">Create Flight</h3>
-                        <div className="modal-action">
-                            <form method="dialog">
-                                <button className="btn" onClick={closeModal}>Close</button>
-                            </form>
-                        </div>
+                        <h3 className="font-bold text-lg text-gray-800">Create Flight</h3>
+                        <button className="btn btn-sm btn-circle btn-ghost" onClick={closeModal} aria-label="Close">✕</button>
                     </div>
+                    {formError && (
+                        <div className="alert alert-error text-white mt-4">
+                            <span>{formError}</span>
+                        </div>
+                    )}
                     {currentStep === 1 ? (
                         <form onSubmit={handleNext}>
                             <div className="py-5">
@@ -562,7 +561,9 @@ const CreateFlightModal = ({ closeModal }) => {
                                 {errorMessages.date && <p className="text-red-500">{errorMessages.date}</p>}
                             </div>
                             <div className="flex justify-end">
-                                <button className="btn btn-lg" type="submit">Next</button>
+                                <button className="btn btn-lg btn-primary text-white border-none" type="submit" disabled={isSubmitting}>
+                                    {isSubmitting ? 'Loading...' : 'Next'}
+                                </button>
                             </div>
                         </form>
                     ) : (
@@ -684,13 +685,17 @@ const CreateFlightModal = ({ closeModal }) => {
                                 )}
                             </div>
                             <div className="flex justify-between">
-                                <button className="btn" type="button" onClick={handleBack}>Back</button>
-                                <button className="btn btn-lg" type="submit">Submit</button>
+                                <button className="btn" type="button" onClick={handleBack} disabled={isSubmitting}>Back</button>
+                                <button className="btn btn-lg btn-primary text-white border-none" type="submit" disabled={isSubmitting}>
+                                    {isSubmitting ? 'Loading...' : 'Submit'}
+                                </button>
                             </div>
                         </form>
                     )}
                 </div>
-            </dialog>
+                </div>,
+                document.body
+            )}
             {showSuccessModal && <SuccessModal closeModal={closeSuccessModal} flightNumber={flightDetails.flightID} />}
         </>
     );

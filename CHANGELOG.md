@@ -267,3 +267,28 @@ Enes Caglar's contributions on top of the original 10-person CS308 team project.
   passenger table, per request — simplified `bookTicket.js` to drop
   the affiliated-passenger/child-seat branch it fed, since nothing
   sends that data anymore.
+
+## 2026-08-12 - Admin page: fix Create Flight modal, Load More, drop Parent Name column
+
+- Removed the "Parent Name" column from the Admin passenger table
+  (`Admin.jsx`), matching the earlier removal from Extended View.
+- Fixed "Load More": it always compared the visible row count against
+  `flights.length` regardless of which tab (Passenger/Cabin Crew/Flight
+  Crew) was selected, so it could show (and do nothing on click) even
+  when every row for the active tab was already displayed. Now tracks
+  the actual filtered row count for the current tab.
+- Found and fixed the real cause of "Create Flight" appearing to
+  freeze: `CreateModals.jsx`'s two-step form fetched `/flight/first`
+  and `/flight/second` but never checked `response.ok` — when the
+  backend legitimately rejects the request (e.g. "no available pilot
+  for these conditions"), it responds with a non-2xx status and an
+  `error` message, which the form silently swallowed via
+  `console.error`, leaving the user stuck on step 1 with no feedback.
+  Now surfaces the backend's error message in the form.
+- Also rebuilt the modal itself: it was a native `<dialog open>`
+  rendered via JSX, which never actually calls the browser's
+  `.showModal()` — so it had no backdrop, wasn't centered, and
+  rendered inline in the page's normal flow (visible mid-table).
+  Replaced with the same `createPortal`-to-`document.body` overlay
+  pattern used elsewhere in the app (seat picker, add-balance modal),
+  and added a loading state on the Next/Submit buttons.
