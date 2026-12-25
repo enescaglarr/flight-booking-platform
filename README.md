@@ -1,7 +1,5 @@
 # Flight Booking Platform
 
-**Live demo:** https://enescaglar.com/#/demo/flight — on my [portfolio](https://enescaglar.com).
-
 A full-stack airline operations platform: passengers search and book flights with
 server-authoritative dynamic pricing and an interactive seat map, while admins create
 flights, auto-assign pilots/cabin crew, and browse the full flight manifest (tabular,
