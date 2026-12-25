@@ -280,6 +280,7 @@ work, extending a project originally scoped as frontend/testing within the team.
 - [@damlaydin](https://github.com/damlaydin)
 - [@ecetsn](https://github.com/ecetsn)
 - [@EfeBallar](https://github.com/EfeBallar)
+- [@EmreTuygan](https://github.com/EmreTuygan)
 - [@enescaglarr](https://github.com/enescaglarr)
 - [@goktug-aygun](https://github.com/goktug-aygun)
 - [@kayraozerk](https://github.com/kayraozerk)
